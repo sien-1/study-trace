@@ -184,6 +184,7 @@
       "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
       "arrow-left": '<path d="M19 12H5M11 18l-6-6 6-6"/>',
       "calendar-days": '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+      "calendar-range": '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M7 14h3M14 14h3M7 18h3M14 18h3"/>',
       "clock-3": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/>',
       "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
       image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
@@ -238,6 +239,9 @@
     iconName,
     description,
     examDate = null,
+    examWindowStart = null,
+    examWindowEnd = null,
+    examWeight = null,
     routines = [],
     knowledgePoints = []
   }) {
@@ -251,17 +255,21 @@
       icon: iconName,
       description,
       examDate,
+      examWindowStart,
+      examWindowEnd,
+      examWeight,
       routines,
       knowledgePoints
     };
   }
 
-  function makeKp(chapter, title, status = "new") {
+  function makeKp(chapter, title, status = "new", estimatedMinutes = 40) {
     return {
       id: uid("kp"),
       chapter,
       title,
       status,
+      estimatedMinutes,
       updatedAt: new Date().toISOString()
     };
   }
@@ -295,7 +303,11 @@
     plannedDate = null,
     completedAt = null,
     routineId = null,
-    routineDate = null
+    routineDate = null,
+    estimatedMinutes = 45,
+    plannerReason = null,
+    sourceType = null,
+    sourceId = null
   }) {
     return {
       id: uid("task"),
@@ -308,6 +320,10 @@
       completedAt,
       routineId,
       routineDate,
+      estimatedMinutes,
+      plannerReason,
+      sourceType,
+      sourceId,
       createdAt: new Date().toISOString()
     };
   }
@@ -327,6 +343,9 @@
       soft: "#f7dfd8",
       iconName: "flask-conical",
       description: "把反应路径、机理和代表性官能团串成一张可回看的知识网络。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "medium",
       knowledgePoints: [
         makeKp("第 6 章", "立体化学与手性", "understood"),
         makeKp("第 7 章", "亲核取代反应", "learning"),
@@ -346,6 +365,9 @@
       soft: "#dce9ec",
       iconName: "atom",
       description: "关注公式成立条件、状态函数与典型题之间的迁移关系。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "high",
       knowledgePoints: [
         makeKp("第 2 章", "热力学第一定律", "mastered"),
         makeKp("第 2 章", "焓与热容", "understood"),
@@ -364,6 +386,9 @@
       soft: "#eee3d5",
       iconName: "book-open",
       description: "用结构图和传导通路建立空间记忆，及时标记容易混淆的部分。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "high",
       knowledgePoints: [
         makeKp("运动系统", "上肢骨与关节", "mastered"),
         makeKp("运动系统", "下肢肌群", "understood"),
@@ -382,6 +407,9 @@
       soft: "#e5e5f2",
       iconName: "chart-no-axes-combined",
       description: "把概念、典型分布和题型拆开理解，避免只记解题步骤。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "medium",
       knowledgePoints: [
         makeKp("第 3 章", "随机变量与分布函数", "mastered"),
         makeKp("第 4 章", "常见概率分布", "understood"),
@@ -400,12 +428,34 @@
       soft: "#f1dedb",
       iconName: "scroll-text",
       description: "围绕核心概念和论证结构整理材料，准备实践报告与期末复习。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "low",
       knowledgePoints: [
-        makeKp("第一章", "物质与意识", "understood"),
-        makeKp("第二章", "实践与认识", "learning"),
-        makeKp("第三章", "社会基本矛盾", "new"),
-        makeKp("第四章", "资本主义生产方式", "new")
+        makeKp("导论", "马克思主义的创立、发展与当代价值", "understood", 45),
+        makeKp("第一章", "世界的物质性及发展规律", "learning", 90),
+        makeKp("第二章", "实践与认识及其发展规律", "new", 80),
+        makeKp("第三章", "人类社会及其发展规律", "new", 80),
+        makeKp("第四章", "资本主义的本质及规律", "new", 90),
+        makeKp("第五章", "资本主义上层建筑", "new", 60),
+        makeKp("第六章", "社会主义的发展及其规律", "new", 70),
+        makeKp("第七章", "共产主义崇高理想及其最终实现", "new", 60)
       ]
+    });
+
+    const xiThought = makeSubject({
+      id: "xi-thought",
+      name: "习近平新时代中国特色社会主义思想概论",
+      subtitle: "新时代 · 中国式现代化",
+      category: "course",
+      color: "#9d4e49",
+      soft: "#f3dcd9",
+      iconName: "scroll-text",
+      description: "以课程重点和老师复习范围为主，保持低负担、按节点推进。",
+      examWindowStart: "2027-01-07",
+      examWindowEnd: "2027-01-14",
+      examWeight: "low",
+      knowledgePoints: []
     });
 
     const english = makeSubject({
@@ -660,6 +710,63 @@
       }
     ];
 
+    const scheduleRules = [
+      {
+        id: uid("schedule"),
+        title: "有机化学",
+        subjectId: "organic",
+        weekday: 1,
+        start: "10:15",
+        end: "11:55",
+        weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      },
+      {
+        id: uid("schedule"),
+        title: "概率统计",
+        subjectId: "probability",
+        weekday: 2,
+        start: "10:15",
+        end: "11:55",
+        weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+      },
+      {
+        id: uid("schedule"),
+        title: "马克思主义基本原理",
+        subjectId: "marxism",
+        weekday: 3,
+        start: "13:50",
+        end: "16:25",
+        weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+      },
+      {
+        id: uid("schedule"),
+        title: "概率统计",
+        subjectId: "probability",
+        weekday: 4,
+        start: "13:50",
+        end: "15:30",
+        weeks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+      },
+      {
+        id: uid("schedule"),
+        title: "习近平新时代中国特色社会主义思想概论",
+        subjectId: "xi-thought",
+        weekday: 4,
+        start: "19:20",
+        end: "21:00",
+        weeks: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+      },
+      {
+        id: uid("schedule"),
+        title: "现代生命科学基础",
+        subjectId: null,
+        weekday: 6,
+        start: "19:20",
+        end: "21:55",
+        weeks: [5, 6, 7, 9, 10, 11, 12]
+      }
+    ];
+
     return {
       version: 1,
       createdAt: new Date().toISOString(),
@@ -670,6 +777,7 @@
         anatomy,
         probability,
         marxism,
+        xiThought,
         english,
         japanese
       ],
@@ -677,6 +785,17 @@
       tasks,
       logs,
       attachments: [],
+      scheduleRules,
+      planner: {
+        semesterName: "2026 秋季学期",
+        semesterStartDate: "2026-08-31",
+        totalWeeks: 18,
+        planningStartDate: dateWithOffset(1),
+        examWindowStart: "2027-01-07",
+        examWindowEnd: "2027-01-14",
+        suggestions: [],
+        generatedAt: null
+      },
       reviews: {
         [yesterday]: {
           text: "把有机机理重新画了一遍，明天优先处理热力学公式和英语听力。",
@@ -719,6 +838,64 @@
       });
   }
 
+  function ensurePlannerState(state) {
+    state.scheduleRules ||= [];
+    state.planner ||= {};
+    state.planner.semesterName ||= "2026 秋季学期";
+    state.planner.semesterStartDate ||= "2026-08-31";
+    state.planner.totalWeeks ||= 18;
+    state.planner.planningStartDate ||= dateWithOffset(1);
+    state.planner.examWindowStart ||= "2027-01-07";
+    state.planner.examWindowEnd ||= "2027-01-14";
+    state.planner.suggestions ||= [];
+    state.planner.generatedAt ||= null;
+
+    const examDefaults = {
+      organic: "medium",
+      physical: "high",
+      anatomy: "high",
+      probability: "medium",
+      marxism: "low",
+      "xi-thought": "low"
+    };
+    state.subjects.forEach((subject) => {
+      if (Object.hasOwn(examDefaults, subject.id)) {
+        subject.examWindowStart ||= state.planner.examWindowStart;
+        subject.examWindowEnd ||= state.planner.examWindowEnd;
+        subject.examWeight ||= examDefaults[subject.id];
+      }
+      subject.knowledgePoints ||= [];
+      subject.knowledgePoints.forEach((point) => {
+        point.estimatedMinutes ||= 40;
+      });
+    });
+
+    if (!state.subjects.some((subject) => subject.id === "xi-thought")) {
+      state.subjects.splice(
+        Math.max(0, state.subjects.findIndex((subject) => subject.category === "language")),
+        0,
+        makeSubject({
+          id: "xi-thought",
+          name: "习近平新时代中国特色社会主义思想概论",
+          subtitle: "新时代 · 中国式现代化",
+          category: "course",
+          color: "#9d4e49",
+          soft: "#f3dcd9",
+          iconName: "scroll-text",
+          description: "以课程重点和老师复习范围为主，保持低负担、按节点推进。",
+          examWindowStart: state.planner.examWindowStart,
+          examWindowEnd: state.planner.examWindowEnd,
+          examWeight: "low",
+          knowledgePoints: []
+        })
+      );
+    }
+
+    state.projects.forEach((project) => {
+      project.milestones ||= [];
+    });
+  }
+
   function loadState() {
     let stored = null;
     try {
@@ -735,9 +912,7 @@
 
     app.state.attachments ||= [];
     app.state.reviews ||= {};
-    app.state.projects.forEach((project) => {
-      project.milestones ||= [];
-    });
+    ensurePlannerState(app.state);
     ensureDailyRoutines(app.state);
     saveState();
   }
@@ -866,6 +1041,371 @@
     return app.state.logs.filter((log) => new Date(log.createdAt) >= start);
   }
 
+  const WEEKDAY_NAMES = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+  const EXAM_WEIGHTS = {
+    high: { label: "高", score: 100 },
+    medium: { label: "中", score: 65 },
+    low: { label: "低", score: 30 }
+  };
+
+  function weekdayNumber(date) {
+    const day = date.getDay();
+    return day === 0 ? 7 : day;
+  }
+
+  function teachingWeek(dateKey) {
+    const start = dateFromKey(app.state.planner.semesterStartDate);
+    const current = dateFromKey(dateKey);
+    if (!start || !current) return null;
+    const startMonday = new Date(start);
+    startMonday.setDate(start.getDate() - (weekdayNumber(startMonday) - 1));
+    return Math.floor((current - startMonday) / (7 * 86400000)) + 1;
+  }
+
+  function scheduleForDate(dateKey) {
+    const week = teachingWeek(dateKey);
+    const weekday = weekdayNumber(dateFromKey(dateKey));
+    if (!week || week < 1) return [];
+    return app.state.scheduleRules
+      .filter((rule) => rule.weekday === weekday && rule.weeks.includes(week))
+      .sort((a, b) => a.start.localeCompare(b.start));
+  }
+
+  function studyMinutesForClassCount(classCount) {
+    if (classCount <= 0) return 240;
+    if (classCount === 1) return 195;
+    if (classCount === 2) return 120;
+    if (classCount === 3) return 75;
+    return 60;
+  }
+
+  function studyCapacityForDate(dateKey) {
+    return studyMinutesForClassCount(scheduleForDate(dateKey).length);
+  }
+
+  function plannedDates(count = 7) {
+    const configuredStart = dateFromKey(app.state.planner.planningStartDate);
+    const today = dateFromKey(localDateKey());
+    const start = configuredStart < today ? today : configuredStart;
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return localDateKey(date);
+    });
+  }
+
+  function examScoreForSubject(subject) {
+    const weight = EXAM_WEIGHTS[subject.examWeight]?.score || 0;
+    const progress = subjectProgress(subject);
+    const remaining = subject.knowledgePoints.filter(
+      (point) => point.status !== "mastered"
+    ).length;
+    const examStart = subject.examWindowStart || app.state.planner.examWindowStart;
+    const daysToExam = examStart
+      ? Math.ceil((dateFromKey(examStart) - new Date()) / 86400000)
+      : 30;
+    const urgency = Math.max(0, 35 - Math.max(0, daysToExam)) * 1.4;
+    return weight + urgency + (100 - progress) * 0.45 + remaining * 2;
+  }
+
+  function dueScore(task) {
+    if (!task.dueDate) return 5;
+    const days = Math.round((dateFromKey(task.dueDate) - dateFromKey(localDateKey())) / 86400000);
+    if (days < 0) return 120 + Math.min(30, Math.abs(days));
+    if (days === 0) return 100;
+    if (days === 1) return 80;
+    if (days <= 3) return 58;
+    if (days <= 7) return 36;
+    return 18;
+  }
+
+  function makePlannerCandidates() {
+    const candidates = [];
+    const plannedSources = new Set(
+      app.state.tasks
+        .filter((task) => task.status !== "done" && task.sourceType && task.sourceId)
+        .map((task) => `${task.sourceType}:${task.sourceId}`)
+    );
+    app.state.tasks
+      .filter((task) => task.status === "inbox" && !task.plannerReason)
+      .forEach((task) => {
+        candidates.push({
+          key: `task:${task.id}`,
+          sourceType: "task",
+          sourceId: task.id,
+          title: task.title,
+          ownerType: task.ownerType,
+          ownerId: task.ownerId,
+          minutes: Number(task.estimatedMinutes) || 45,
+          score: dueScore(task) + 25,
+          reason:
+            isDueTodayOrEarlier(task.dueDate)
+              ? "即将到期，优先安排"
+              : `截止日期 ${relativeDate(task.dueDate)}`
+        });
+      });
+
+    app.state.subjects.forEach((subject) => {
+      if (!subject.examWeight) return;
+      const subjectScore = examScoreForSubject(subject);
+      subject.knowledgePoints
+        .filter((point) => point.status !== "mastered")
+        .forEach((point) => {
+          if (plannedSources.has(`knowledge-point:${point.id}`)) return;
+          const statusBoost =
+            point.status === "understood" ? 12 : point.status === "learning" ? 8 : 0;
+          candidates.push({
+            key: `kp:${subject.id}:${point.id}`,
+            sourceType: "knowledge-point",
+            sourceId: point.id,
+            title: `复习：${point.title}`,
+            ownerType: "subject",
+            ownerId: subject.id,
+            minutes: Number(point.estimatedMinutes) || 40,
+            score: subjectScore + statusBoost,
+            reason: `${EXAM_WEIGHTS[subject.examWeight]?.label || ""}权重考试 · ${point.chapter}`
+          });
+        });
+      if (!subject.knowledgePoints.some((point) => point.status !== "mastered")) {
+        if (plannedSources.has(`exam-review:${subject.id}`)) return;
+        candidates.push({
+          key: `general:${subject.id}`,
+          sourceType: "exam-review",
+          sourceId: subject.id,
+          title: `整理 ${subject.name} 考试重点`,
+          ownerType: "subject",
+          ownerId: subject.id,
+          minutes: 45,
+          score: subjectScore,
+          reason: `${EXAM_WEIGHTS[subject.examWeight]?.label || ""}权重考试 · 待整理复习范围`
+        });
+      }
+    });
+
+    return candidates.sort((a, b) => b.score - a.score);
+  }
+
+  function languagePlannerCandidate(subject, dateKey) {
+    const routine = subject.routines[0];
+    return {
+      key: `language:${subject.id}:${dateKey}`,
+      sourceType: "language",
+      sourceId: routine?.id || subject.id,
+      title: routine?.title || `${subject.name}保底任务`,
+      ownerType: "subject",
+      ownerId: subject.id,
+      minutes: 20,
+      score: 1000,
+      reason: `${subject.name}每日保底`
+    };
+  }
+
+  function generatePlannerSuggestions() {
+    const dates = plannedDates(7);
+    const candidates = makePlannerCandidates();
+    const usedKeys = new Set();
+    const suggestions = [];
+    const languages = app.state.subjects.filter(
+      (subject) => subject.category === "language"
+    );
+
+    dates.forEach((dateKey) => {
+      let remaining = studyCapacityForDate(dateKey);
+      const ownerMinutes = new Map();
+
+      languages.forEach((language) => {
+        if (remaining < 15) return;
+        const candidate = languagePlannerCandidate(language, dateKey);
+        const alreadyPlanned = app.state.tasks.some(
+          (task) =>
+            task.status !== "done" &&
+            task.dueDate === dateKey &&
+            (task.sourceId === candidate.sourceId ||
+              task.routineId === candidate.sourceId)
+        );
+        if (alreadyPlanned) return;
+        const minutes = Math.min(20, remaining);
+        remaining -= minutes;
+        suggestions.push({
+          id: uid("suggestion"),
+          date: dateKey,
+          title: candidate.title,
+          ownerType: candidate.ownerType,
+          ownerId: candidate.ownerId,
+          minutes,
+          reason: candidate.reason,
+          sourceType: candidate.sourceType,
+          sourceId: candidate.sourceId,
+          status: "suggested"
+        });
+      });
+
+      const dailyCandidates = candidates
+        .filter((candidate) => !usedKeys.has(candidate.key))
+        .sort((a, b) => {
+          const aOwner = ownerMinutes.get(a.ownerId) || 0;
+          const bOwner = ownerMinutes.get(b.ownerId) || 0;
+          const aPenalty = aOwner >= 50 ? 40 : 0;
+          const bPenalty = bOwner >= 50 ? 40 : 0;
+          return b.score - bPenalty - (a.score - aPenalty);
+        });
+
+      for (const candidate of dailyCandidates) {
+        if (remaining < 20) break;
+        if ((ownerMinutes.get(candidate.ownerId) || 0) >= 60) continue;
+        const minutes = Math.min(candidate.minutes, remaining);
+        if (minutes < 20) continue;
+        usedKeys.add(candidate.key);
+        remaining -= minutes;
+        ownerMinutes.set(
+          candidate.ownerId,
+          (ownerMinutes.get(candidate.ownerId) || 0) + minutes
+        );
+        suggestions.push({
+          id: uid("suggestion"),
+          date: dateKey,
+          title: candidate.title,
+          ownerType: candidate.ownerType,
+          ownerId: candidate.ownerId,
+          minutes,
+          reason: candidate.reason,
+          sourceType: candidate.sourceType,
+          sourceId: candidate.sourceId,
+          status: "suggested"
+        });
+      }
+    });
+
+    app.state.planner.suggestions = suggestions;
+    app.state.planner.generatedAt = new Date().toISOString();
+    saveState();
+    renderPage();
+    showToast(`已生成未来 7 天计划，共 ${suggestions.length} 项建议。`);
+  }
+
+  function weekExpressionToWeeks(expression) {
+    const original = String(expression).trim();
+    const normalized = original
+      .replace(/\s+/g, "")
+      .replace(/第/g, "")
+      .replace(/周/g, "")
+      .replace(/[–—~至]/g, "-")
+      .replace(/、/g, ",");
+    const odd = /单/.test(normalized);
+    const even = /双/.test(normalized);
+    const cleaned = normalized.replace(/[单双]/g, "");
+    const weeks = new Set();
+    cleaned.split(",").filter(Boolean).forEach((token) => {
+      if (token.includes("-")) {
+        const [rawStart, rawEnd] = token.split("-").map(Number);
+        if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) return;
+        for (let week = rawStart; week <= rawEnd; week += 1) {
+          if (odd && week % 2 === 0) continue;
+          if (even && week % 2 === 1) continue;
+          weeks.add(week);
+        }
+      } else {
+        const week = Number(token);
+        if (!Number.isFinite(week)) return;
+        if (odd && week % 2 === 0) return;
+        if (even && week % 2 === 1) return;
+        weeks.add(week);
+      }
+    });
+    return [...weeks].sort((a, b) => a - b);
+  }
+
+  function weeksToExpression(weeks) {
+    const sorted = [...new Set(weeks)].sort((a, b) => a - b);
+    const parts = [];
+    let start = null;
+    let previous = null;
+    sorted.forEach((week) => {
+      if (start === null) {
+        start = week;
+        previous = week;
+        return;
+      }
+      if (week === previous + 1) {
+        previous = week;
+        return;
+      }
+      parts.push(start === previous ? `${start}` : `${start}-${previous}`);
+      start = week;
+      previous = week;
+    });
+    if (start !== null) {
+      parts.push(start === previous ? `${start}` : `${start}-${previous}`);
+    }
+    return `${parts.join("、")}周`;
+  }
+
+  function matchSubjectForSchedule(title) {
+    const rules = [
+      ["有机化学", "organic"],
+      ["物理化学", "physical"],
+      ["系统解剖学", "anatomy"],
+      ["概率统计", "probability"],
+      ["马克思主义基本原理", "marxism"],
+      ["习近平新时代中国特色社会主义思想", "xi-thought"],
+      ["英语", "english"],
+      ["日语", "japanese"]
+    ];
+    return rules.find(([keyword]) => title.includes(keyword))?.[1] || null;
+  }
+
+  function parseScheduleText(text) {
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim().replace(/\\+$/, "").trim())
+      .filter(Boolean);
+    const rules = [];
+    const errors = [];
+    const weekdayMap = Object.fromEntries(
+      WEEKDAY_NAMES.slice(1).map((name, index) => [name, index + 1])
+    );
+
+    lines.forEach((line, index) => {
+      if (!line.includes("|") && line.includes("无课")) return;
+      const parts = line.split("|").map((part) => part.trim());
+      if (parts.length < 5) {
+        errors.push(`第 ${index + 1} 行缺少字段`);
+        return;
+      }
+      const [weekdayName, start, end, title, weekText] = parts;
+      const weekday = weekdayMap[weekdayName];
+      if (!weekday || !/^\d{1,2}:\d{2}$/.test(start) || !/^\d{1,2}:\d{2}$/.test(end)) {
+        errors.push(`第 ${index + 1} 行星期或时间格式无效`);
+        return;
+      }
+      const weeks = weekExpressionToWeeks(weekText);
+      if (!weeks.length) {
+        errors.push(`第 ${index + 1} 行周次无法识别`);
+        return;
+      }
+      rules.push({
+        id: uid("schedule"),
+        title,
+        subjectId: matchSubjectForSchedule(title),
+        weekday,
+        start,
+        end,
+        weeks
+      });
+    });
+
+    return { rules, errors };
+  }
+
+  function scheduleRulesToText() {
+    return app.state.scheduleRules
+      .map(
+        (rule) =>
+          `${WEEKDAY_NAMES[rule.weekday]} | ${rule.start} | ${rule.end} | ${rule.title} | ${weeksToExpression(rule.weeks)}`
+      )
+      .join("\n");
+  }
+
   function taskDueBadge(task) {
     if (task.status === "done") {
       return `<span class="tiny-badge success">${icon("check")} 已完成</span>`;
@@ -907,6 +1447,7 @@
           <div class="task-meta">
             ${ownerChip(task)}
             ${taskDueBadge(task)}
+            <span>${icon("clock-3")} ${Number(task.estimatedMinutes) || 45} 分钟</span>
             ${task.plannedDate === localDateKey() && !isDone ? "<span>已加入今天</span>" : ""}
           </div>
         </div>
@@ -1047,6 +1588,74 @@
     `;
   }
 
+  function activePlannerSuggestions(dateKey = null) {
+    return app.state.planner.suggestions.filter(
+      (suggestion) =>
+        suggestion.status !== "dismissed" &&
+        (!dateKey || suggestion.date === dateKey)
+    );
+  }
+
+  function renderPlannerSuggestion(suggestion) {
+    const owner =
+      suggestion.ownerType === "subject"
+        ? subjectById(suggestion.ownerId)
+        : projectById(suggestion.ownerId);
+    const accepted = suggestion.status === "accepted";
+    return `
+      <div class="planner-suggestion${accepted ? " is-accepted" : ""}">
+        <div class="planner-suggestion-copy">
+          <strong>${esc(suggestion.title)}</strong>
+          <span>${esc(owner?.name || "未分类")} · ${esc(suggestion.reason)}</span>
+        </div>
+        <span class="planner-minutes">${suggestion.minutes} 分钟</span>
+        ${
+          accepted
+            ? `<span class="tiny-badge success">${icon("check")} 已加入</span>`
+            : `<button class="button button-soft button-small" type="button" data-action="accept-plan-suggestion" data-id="${esc(suggestion.id)}">加入待办</button>`
+        }
+      </div>
+    `;
+  }
+
+  function todayPlannerPanel() {
+    const today = localDateKey();
+    const suggestions = activePlannerSuggestions(today);
+    if (!suggestions.length) return "";
+    return `
+      <article class="panel">
+        <header class="panel-header">
+          <div>
+            <h2>今日规划建议</h2>
+            <p>确认后加入待安排，再由你决定今天的执行顺序。</p>
+          </div>
+          <button class="text-button" type="button" data-nav="planner">查看全周 ${icon("arrow-right")}</button>
+        </header>
+        <div class="panel-body">
+          <div class="today-plan-list">
+            ${suggestions
+              .map(
+                (suggestion) => `
+                  <div class="today-plan-item">
+                    <div>
+                      <strong>${esc(suggestion.title)}</strong>
+                      <span>${suggestion.minutes} 分钟 · ${esc(suggestion.reason)}</span>
+                    </div>
+                    ${
+                      suggestion.status === "accepted"
+                        ? `<span class="tiny-badge success">已加入</span>`
+                        : `<button class="mini-icon-button" type="button" data-action="accept-plan-suggestion" data-id="${esc(suggestion.id)}" aria-label="加入待办">${icon("plus")}</button>`
+                    }
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
   function renderToday() {
     const today = localDateKey();
     const todaysTasks = app.state.tasks
@@ -1128,6 +1737,7 @@
         </div>
 
         <aside class="dashboard-side">
+          ${todayPlannerPanel()}
           <article class="panel">
             <header class="panel-header">
               <div>
@@ -1176,6 +1786,154 @@
           </article>
         </aside>
       </section>
+    `;
+  }
+
+  function renderPlannerDay(dateKey) {
+    const date = dateFromKey(dateKey);
+    const classes = scheduleForDate(dateKey);
+    const suggestions = activePlannerSuggestions(dateKey);
+    const cap = studyCapacityForDate(dateKey);
+    const planned = suggestions.reduce(
+      (sum, suggestion) => sum + Number(suggestion.minutes || 0),
+      0
+    );
+    const week = teachingWeek(dateKey);
+    const weekday = weekdayNumber(date);
+
+    return `
+      <article class="panel planner-day">
+        <div class="planner-day-head">
+          <div class="planner-day-date">
+            <span class="planner-day-number">${date.getDate()}</span>
+            <div>
+              <strong>${WEEKDAY_NAMES[weekday]} · 第 ${week} 周</strong>
+              <span>${date.getMonth() + 1} 月 ${date.getDate()} 日</span>
+            </div>
+          </div>
+          <div class="planner-cap">
+            <strong>${planned} / ${cap}</strong>
+            <span>已排 / 可用分钟</span>
+          </div>
+        </div>
+        <div class="planner-class-list">
+          ${
+            classes.length
+              ? classes
+                  .map((item) => {
+                    const subject = item.subjectId ? subjectById(item.subjectId) : null;
+                    return `<span class="planner-class-pill" style="--subject-color:${esc(subject?.color || "#7b857f")}">${esc(item.title)} · ${esc(item.start)}–${esc(item.end)}</span>`;
+                  })
+                  .join("")
+              : `<span class="planner-class-pill" style="--subject-color:var(--green-bright)">无正式课程</span>`
+          }
+        </div>
+        ${
+          suggestions.length
+            ? `<div class="planner-suggestion-list">${suggestions
+                .map(renderPlannerSuggestion)
+                .join("")}</div>`
+            : `<div class="planner-day-empty">这一天还没有学习建议。生成计划后会出现在这里。</div>`
+        }
+      </article>
+    `;
+  }
+
+  function renderPlanner() {
+    const dates = plannedDates(7);
+    const suggestions = activePlannerSuggestions();
+    const totalClasses = dates.reduce(
+      (sum, dateKey) => sum + scheduleForDate(dateKey).length,
+      0
+    );
+    const totalCapacity = dates.reduce(
+      (sum, dateKey) => sum + studyCapacityForDate(dateKey),
+      0
+    );
+    const totalMinutes = suggestions.reduce(
+      (sum, suggestion) => sum + Number(suggestion.minutes || 0),
+      0
+    );
+    const pendingCount = suggestions.filter(
+      (suggestion) => suggestion.status === "suggested"
+    ).length;
+    const generatedLabel = app.state.planner.generatedAt
+      ? new Date(app.state.planner.generatedAt).toLocaleString("zh-CN", {
+          month: "numeric",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      : "尚未生成";
+    const startWeek = teachingWeek(dates[0]);
+    const endWeek = teachingWeek(dates[6]);
+    const weekLabel =
+      startWeek === endWeek ? `第 ${startWeek} 周` : `第 ${startWeek}–${endWeek} 周`;
+
+    viewRoot.innerHTML = `
+      <section class="planner-banner">
+        <div class="planner-banner-copy">
+          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Compact weekly planning</span>
+          <h2>${esc(app.state.planner.semesterName)}</h2>
+          <p>根据真实课程时段、考试权重和剩余知识点，生成未来七天候选任务。所有建议只有在你确认后才会进入待办。</p>
+          <div class="planner-meta">
+            <span>${esc(formatDate(dates[0]))} – ${esc(formatDate(dates[6]))}</span>
+            <span>${weekLabel}</span>
+            <span>考试窗口 ${esc(formatDate(app.state.planner.examWindowStart))} – ${esc(formatDate(app.state.planner.examWindowEnd))}</span>
+            <span>上次生成 ${esc(generatedLabel)}</span>
+          </div>
+        </div>
+        <div class="planner-banner-actions">
+          <button class="button button-ghost" type="button" data-action="planner-settings">${icon("calendar-range")} 课表与学期</button>
+          <button class="button" type="button" data-action="generate-plan">${icon("sparkles")} 生成未来七天</button>
+        </div>
+      </section>
+
+      <section class="stats-grid" style="margin-top:16px" aria-label="规划概览">
+        <article class="stat-card">
+          <div class="stat-label">${icon("calendar-days")} 正式课程</div>
+          <div class="stat-value">${totalClasses}<small>时段</small></div>
+          <div class="stat-meta">按具体教学周计算，不按固定周课表硬套</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">${icon("clock-3")} 可用学习</div>
+          <div class="stat-value">${totalCapacity}<small>分钟</small></div>
+          <div class="stat-meta">课程越少，当天可安排时间越多</div>
+        </article>
+        <article class="stat-card is-dark">
+          <div class="stat-label">${icon("list-todo")} 已安排</div>
+          <div class="stat-value">${totalMinutes}<small>分钟</small></div>
+          <div class="stat-meta">${suggestions.length} 项学习建议</div>
+        </article>
+        <article class="stat-card is-lime">
+          <div class="stat-label">${icon("circle-check")} 待确认</div>
+          <div class="stat-value">${pendingCount}<small>项</small></div>
+          <div class="stat-meta">确认后加入待安排，不会自动完成</div>
+        </article>
+      </section>
+
+      <div class="section-heading">
+        <div>
+          <h2>未来七天</h2>
+          <p>每天先保留语言保底，再根据截止日期、考试权重和知识掌握情况填充。</p>
+        </div>
+        ${
+          pendingCount
+            ? `<button class="button button-soft button-small" type="button" data-action="accept-all-plan">${icon("plus")} 全部加入待办</button>`
+            : ""
+        }
+      </div>
+
+      ${
+        suggestions.length
+          ? `<section class="planner-week-grid">${dates.map(renderPlannerDay).join("")}</section>`
+          : `<section class="panel">${emptyState(
+              "calendar-range",
+              "规划还没有生成",
+              "先确认学期和课表，系统会结合第 15 周的课程时段生成候选计划。",
+              `<button class="button button-primary" type="button" data-action="generate-plan">${icon("sparkles")} 生成未来七天</button>`
+            )}</section>`
+      }
     `;
   }
 
@@ -2119,6 +2877,10 @@
               <span>截止日期</span>
               <input name="dueDate" type="date" required value="${dateWithOffset(1)}" />
             </label>
+            <label class="form-field">
+              <span>预计时长</span>
+              <input name="estimatedMinutes" type="number" min="15" max="240" step="5" value="45" />
+            </label>
           </div>
           <p class="field-hint" style="margin:12px 0 0">新任务会先进入“待安排”。每天早上挑选真正适合当天推进的任务。</p>
           <div class="form-actions">
@@ -2363,6 +3125,136 @@
     });
   }
 
+  function openPlannerSettingsModal() {
+    const planner = app.state.planner;
+    openModal({
+      eyebrow: "Planner input",
+      title: "学期与课表",
+      body: `
+        <form data-form="planner-settings">
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>学期名称</span>
+              <input name="semesterName" type="text" required maxlength="60" value="${esc(planner.semesterName)}" />
+            </label>
+            <label class="form-field">
+              <span>第 1 周周一</span>
+              <input name="semesterStartDate" type="date" required value="${esc(planner.semesterStartDate)}" />
+            </label>
+            <label class="form-field">
+              <span>教学周总数</span>
+              <input name="totalWeeks" type="number" min="1" max="30" required value="${esc(planner.totalWeeks)}" />
+            </label>
+            <label class="form-field">
+              <span>规划开始日期</span>
+              <input name="planningStartDate" type="date" required value="${esc(planner.planningStartDate)}" />
+            </label>
+            <label class="form-field">
+              <span>考试窗口开始</span>
+              <input name="examWindowStart" type="date" required value="${esc(planner.examWindowStart)}" />
+            </label>
+            <label class="form-field full">
+              <span>考试窗口结束</span>
+              <input name="examWindowEnd" type="date" required value="${esc(planner.examWindowEnd)}" />
+            </label>
+            <label class="form-field full">
+              <span>课表与周次</span>
+              <textarea name="scheduleText" class="schedule-input" placeholder="周一 | 10:15 | 11:55 | 课程名称 | 1–16周">${esc(scheduleRulesToText())}</textarea>
+              <small class="field-hint">每行格式：星期 | 开始 | 结束 | 课程 | 周次。支持 1–16周、第1、2周、单周、双周和 5–7、9–12周。</small>
+            </label>
+            <div class="form-field full">
+              <span>考试权重</span>
+              <div class="exam-weight-grid">
+                ${app.state.subjects
+                  .filter((subject) => subject.examWeight)
+                  .map(
+                    (subject) => `
+                      <label class="routine-pill">
+                        <span>${esc(subject.name)}</span>
+                        <select name="weight_${esc(subject.id)}" class="status-select" aria-label="${esc(subject.name)}考试权重">
+                          ${Object.entries(EXAM_WEIGHTS)
+                            .map(
+                              ([value, meta]) =>
+                                `<option value="${value}" ${subject.examWeight === value ? "selected" : ""}>${meta.label}</option>`
+                            )
+                            .join("")}
+                        </select>
+                      </label>
+                    `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          </div>
+          <p class="planner-settings-note" style="margin:14px 0 0">
+            学习额度按当天课程时段数计算：0 节 240 分钟，1 节 195 分钟，2 节 120 分钟，3 节 75 分钟，4 节及以上 60 分钟。修改课表会清除尚未加入待办的旧建议。
+          </p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存设置</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function acceptPlannerSuggestion(suggestionId, saveAfter = true) {
+    const suggestion = app.state.planner.suggestions.find(
+      (item) => item.id === suggestionId
+    );
+    if (!suggestion || suggestion.status === "accepted") return false;
+    let task = null;
+    if (suggestion.sourceType === "task") {
+      task = app.state.tasks.find(
+        (item) => item.id === suggestion.sourceId && item.status !== "done"
+      );
+      if (task) {
+        task.plannerReason = suggestion.reason;
+        task.plannerScheduledDate = suggestion.date;
+        task.estimatedMinutes = suggestion.minutes;
+        if (suggestion.date === localDateKey()) {
+          task.status = "today";
+          task.plannedDate = localDateKey();
+        }
+      }
+    }
+    if (!task) {
+      const isToday = suggestion.date === localDateKey();
+      task = makeTask({
+        title: suggestion.title,
+        ownerType: suggestion.ownerType,
+        ownerId: suggestion.ownerId,
+        status: isToday ? "today" : "inbox",
+        dueDate: suggestion.date,
+        plannedDate: isToday ? localDateKey() : null,
+        estimatedMinutes: suggestion.minutes,
+        plannerReason: suggestion.reason,
+        sourceType: suggestion.sourceType,
+        sourceId: suggestion.sourceId
+      });
+      app.state.tasks.unshift(task);
+    }
+    suggestion.status = "accepted";
+    suggestion.taskId = task.id;
+    if (saveAfter) {
+      saveState();
+      renderPage();
+      showToast("规划任务已加入待安排。");
+    }
+    return true;
+  }
+
+  function acceptAllPlannerSuggestions() {
+    const pending = app.state.planner.suggestions.filter(
+      (suggestion) => suggestion.status === "suggested"
+    );
+    pending.forEach((suggestion) => acceptPlannerSuggestion(suggestion.id, false));
+    if (!pending.length) return;
+    saveState();
+    renderPage();
+    showToast(`已将 ${pending.length} 项规划加入待安排。`);
+  }
+
   function openUploadModal(ownerType, ownerId) {
     openModal({
       eyebrow: ownerTypeLabel(ownerType),
@@ -2531,9 +3423,7 @@
       app.state = backup.state;
       app.state.attachments ||= [];
       app.state.reviews ||= {};
-      app.state.projects.forEach((project) => {
-        project.milestones ||= [];
-      });
+      ensurePlannerState(app.state);
       ensureDailyRoutines(app.state);
       saveState();
       closeModal();
@@ -2701,6 +3591,10 @@
         const ownerValue = String(data.get("owner") || "");
         const [ownerType, ownerId] = ownerValue.split(":");
         const dueDate = String(data.get("dueDate") || "");
+        const estimatedMinutes = Math.max(
+          15,
+          Math.min(240, Number(data.get("estimatedMinutes")) || 45)
+        );
         if (!title || !ownerId || !dueDate) throw new Error("Missing task fields");
         app.state.tasks.unshift(
           makeTask({
@@ -2708,7 +3602,8 @@
             ownerType,
             ownerId,
             dueDate,
-            status: "inbox"
+            status: "inbox",
+            estimatedMinutes
           })
         );
         saveState();
@@ -2831,6 +3726,60 @@
         return;
       }
 
+      if (kind === "planner-settings") {
+        const data = new FormData(form);
+        const semesterStartDate = String(data.get("semesterStartDate") || "");
+        const planningStartDate = String(data.get("planningStartDate") || "");
+        const examWindowStart = String(data.get("examWindowStart") || "");
+        const examWindowEnd = String(data.get("examWindowEnd") || "");
+        const scheduleText = String(data.get("scheduleText") || "");
+        const totalWeeks = Number(data.get("totalWeeks") || 18);
+        if (!semesterStartDate || !planningStartDate || !examWindowStart || !examWindowEnd) {
+          throw new Error("Missing planner dates");
+        }
+        if (examWindowEnd < examWindowStart) {
+          throw new Error("Exam window order invalid");
+        }
+        const parsed = scheduleText.trim()
+          ? parseScheduleText(scheduleText)
+          : { rules: [], errors: [] };
+        if (scheduleText.trim() && !parsed.rules.length) {
+          throw new Error("Schedule parsing failed");
+        }
+        app.state.planner.semesterName =
+          String(data.get("semesterName") || "").trim() || "当前学期";
+        app.state.planner.semesterStartDate = semesterStartDate;
+        app.state.planner.totalWeeks = Math.max(1, Math.min(30, totalWeeks));
+        app.state.planner.planningStartDate = planningStartDate;
+        app.state.planner.examWindowStart = examWindowStart;
+        app.state.planner.examWindowEnd = examWindowEnd;
+        app.state.planner.suggestions = [];
+        app.state.planner.generatedAt = null;
+        app.state.scheduleRules = parsed.rules.sort(
+          (a, b) =>
+            a.weekday - b.weekday ||
+            a.start.localeCompare(b.start) ||
+            a.title.localeCompare(b.title, "zh-CN")
+        );
+        app.state.subjects.forEach((subject) => {
+          if (subject.examWeight) {
+            subject.examWindowStart = examWindowStart;
+            subject.examWindowEnd = examWindowEnd;
+            const weight = String(data.get(`weight_${subject.id}`) || subject.examWeight);
+            if (EXAM_WEIGHTS[weight]) subject.examWeight = weight;
+          }
+        });
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(
+          parsed.errors.length
+            ? `已保存 ${parsed.rules.length} 个课程时段，跳过 ${parsed.errors.length} 行。`
+            : `已保存 ${parsed.rules.length} 个课程时段。`
+        );
+        return;
+      }
+
       if (kind === "project-log") {
         const data = new FormData(form);
         const projectId = String(data.get("projectId") || "");
@@ -2911,7 +3860,14 @@
     const [view, id] = raw.split("/");
     if (view === "subject") return { view: "subject", id };
     if (view === "project") return { view: "project", id };
-    const views = new Set(["today", "subjects", "projects", "records", "growth"]);
+    const views = new Set([
+      "today",
+      "planner",
+      "subjects",
+      "projects",
+      "records",
+      "growth"
+    ]);
     return { view: views.has(view) ? view : "today", id: null };
   }
 
@@ -2939,6 +3895,7 @@
   function updateChrome() {
     const titles = {
       today: "今日",
+      planner: "规划",
       subjects: "学科",
       subject: "学科",
       projects: "项目",
@@ -2968,6 +3925,7 @@
   function renderPage() {
     updateChrome();
     if (app.view === "today") renderToday();
+    else if (app.view === "planner") renderPlanner();
     else if (app.view === "subjects") renderSubjects();
     else if (app.view === "subject") renderSubjectDetail(subjectById(app.focusId));
     else if (app.view === "projects") renderProjects();
@@ -3001,6 +3959,22 @@
       }
       if (action === "new-task") {
         openNewTaskModal(actionTarget.dataset.owner || "subject:organic");
+        return;
+      }
+      if (action === "planner-settings") {
+        openPlannerSettingsModal();
+        return;
+      }
+      if (action === "generate-plan") {
+        generatePlannerSuggestions();
+        return;
+      }
+      if (action === "accept-plan-suggestion") {
+        acceptPlannerSuggestion(id);
+        return;
+      }
+      if (action === "accept-all-plan") {
+        acceptAllPlannerSuggestions();
         return;
       }
       if (action === "task-tab") {

@@ -25,6 +25,11 @@
   ],
   "shortcuts": [
     {
+      "name": "学习规划",
+      "short_name": "规划",
+      "url": "./#planner"
+    },
+    {
       "name": "今日学习",
       "short_name": "今日",
       "url": "./#today"

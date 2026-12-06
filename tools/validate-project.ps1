@@ -69,7 +69,13 @@ if ($node) {
 }
 
 $scriptText = Get-Content -LiteralPath (Join-Path $root "app.js") -Raw
-foreach ($marker in @('data-form="new-task"', 'data-form="complete-task"', 'data-form="upload-files"')) {
+foreach ($marker in @(
+  'data-form="new-task"',
+  'data-form="complete-task"',
+  'data-form="upload-files"',
+  'data-form="planner-settings"',
+  'data-action="generate-plan"'
+)) {
   if (-not $scriptText.Contains($marker)) {
     throw "Expected workflow is missing: $marker"
   }
