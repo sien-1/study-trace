@@ -1111,12 +1111,12 @@
   function dueScore(task) {
     if (!task.dueDate) return 5;
     const days = Math.round((dateFromKey(task.dueDate) - dateFromKey(localDateKey())) / 86400000);
-    if (days < 0) return 120 + Math.min(30, Math.abs(days));
-    if (days === 0) return 100;
-    if (days === 1) return 80;
-    if (days <= 3) return 58;
-    if (days <= 7) return 36;
-    return 18;
+    if (days < 0) return 300 + Math.min(30, Math.abs(days));
+    if (days === 0) return 280;
+    if (days === 1) return 260;
+    if (days <= 3) return 220;
+    if (days <= 7) return 140;
+    return 70;
   }
 
   function makePlannerCandidates() {
@@ -1127,7 +1127,9 @@
         .map((task) => `${task.sourceType}:${task.sourceId}`)
     );
     app.state.tasks
-      .filter((task) => task.status === "inbox" && !task.plannerReason)
+      .filter(
+        (task) => task.status === "inbox" && !task.plannerReason && !task.routineId
+      )
       .forEach((task) => {
         candidates.push({
           key: `task:${task.id}`,
@@ -1205,6 +1207,7 @@
     const candidates = makePlannerCandidates();
     const usedKeys = new Set();
     const suggestions = [];
+    const weeklySubjectCounts = new Map();
     const languages = app.state.subjects.filter(
       (subject) => subject.category === "language"
     );
@@ -1253,6 +1256,16 @@
       for (const candidate of dailyCandidates) {
         if (remaining < 20) break;
         if ((ownerMinutes.get(candidate.ownerId) || 0) >= 60) continue;
+        const ownerSubject =
+          candidate.ownerType === "subject" ? subjectById(candidate.ownerId) : null;
+        const weeklyCount = weeklySubjectCounts.get(candidate.ownerId) || 0;
+        const weeklyLimit =
+          ownerSubject?.examWeight === "low"
+            ? 2
+            : ownerSubject?.examWeight
+              ? 4
+              : 4;
+        if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
         const minutes = Math.min(candidate.minutes, remaining);
         if (minutes < 20) continue;
         usedKeys.add(candidate.key);
@@ -1261,6 +1274,7 @@
           candidate.ownerId,
           (ownerMinutes.get(candidate.ownerId) || 0) + minutes
         );
+        weeklySubjectCounts.set(candidate.ownerId, weeklyCount + 1);
         suggestions.push({
           id: uid("suggestion"),
           date: dateKey,
