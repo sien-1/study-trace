@@ -6,6 +6,7 @@ $requiredFiles = @(
   "styles.css",
   "app.js",
   "README.md",
+  "WORKLOG.md",
   ".gitignore",
   "docs/requirements.md",
   "docs/page-flow.md",
