@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p _site
-          cp index.html styles.css app.js _site/
+          cp index.html styles.css app.js manifest.webmanifest sw.js _site/
           cp -R assets _site/
 
       - name: Upload site

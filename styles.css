@@ -1744,6 +1744,144 @@ h3 {
   font-size: 0.65rem;
 }
 
+.milestone-summary {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.milestone-summary strong,
+.milestone-summary span {
+  display: block;
+}
+
+.milestone-summary strong {
+  font-size: 0.8rem;
+}
+
+.milestone-summary span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.milestone-summary-value {
+  flex: 0 0 auto;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.milestone-timeline {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+.milestone-timeline::before {
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 14px;
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.milestone-row {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 29px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+}
+
+.milestone-dot {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  margin-top: 1px;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--surface);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.milestone-dot:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.milestone-dot svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--green);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.3;
+  opacity: 0;
+}
+
+.milestone-row.is-done .milestone-dot {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.milestone-row.is-done .milestone-dot svg {
+  stroke: var(--surface);
+  opacity: 1;
+}
+
+.milestone-copy {
+  min-width: 0;
+  padding: 1px 0 10px;
+}
+
+.milestone-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.milestone-row.is-done .milestone-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.milestone-deliverable {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.73rem;
+  line-height: 1.55;
+}
+
+.milestone-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 0.63rem;
+}
+
+.milestone-actions {
+  display: flex;
+  gap: 2px;
+}
+
 .file-list {
   display: grid;
   gap: 8px;
@@ -1804,6 +1942,127 @@ h3 {
 .file-actions {
   display: flex;
   gap: 2px;
+}
+
+.file-preview {
+  display: grid;
+  justify-items: center;
+  min-height: 220px;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    linear-gradient(45deg, rgb(37 75 61 / 4%) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(37 75 61 / 4%) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgb(37 75 61 / 4%) 75%),
+    linear-gradient(-45deg, transparent 75%, rgb(37 75 61 / 4%) 75%),
+    var(--surface-soft);
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-size: 16px 16px;
+}
+
+.file-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+
+.file-preview-frame {
+  width: 100%;
+  height: min(62vh, 620px);
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.file-preview-text {
+  width: 100%;
+  max-height: 60vh;
+  margin: 0;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.76rem/1.7 "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.file-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 13px;
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
+.checkbox-list {
+  display: grid;
+  gap: 8px;
+}
+
+.checkbox-row {
+  display: grid;
+  grid-template-columns: 18px 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.checkbox-row:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-soft);
+}
+
+.checkbox-row input {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+}
+
+.checkbox-row .file-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.install-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.install-copy {
+  min-width: 0;
+}
+
+.install-copy strong,
+.install-copy span {
+  display: block;
+}
+
+.install-copy strong {
+  font-size: 0.8rem;
+}
+
+.install-copy span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.68rem;
 }
 
 .search-box {
@@ -2613,6 +2872,15 @@ input[type="file"] {
     grid-template-columns: 52px minmax(0, 1fr);
     gap: 13px;
     padding: 16px;
+  }
+
+  .milestone-summary {
+    align-items: flex-start;
+  }
+
+  .install-card {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .page-intro {

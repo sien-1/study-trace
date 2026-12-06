@@ -46,6 +46,8 @@
     recordFilter: "all",
     recordQuery: "",
     activeModal: null,
+    activeFileUrl: null,
+    installPrompt: null,
     memoryFiles: new Map()
   };
 
@@ -184,6 +186,10 @@
       "calendar-days": '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
       "clock-3": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/>',
       "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+      eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+      flag: '<path d="M5 21V4M5 5h11l-2 4 2 4H5"/>',
+      smartphone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/>',
       upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>',
       download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
       "trash-2": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6"/>',
@@ -257,6 +263,26 @@
       title,
       status,
       updatedAt: new Date().toISOString()
+    };
+  }
+
+  function makeMilestone({
+    title,
+    deliverable = "",
+    dueDate = dateWithOffset(7),
+    status = "todo",
+    completedAt = null,
+    fileIds = []
+  }) {
+    return {
+      id: uid("milestone"),
+      title,
+      deliverable,
+      dueDate,
+      status,
+      completedAt,
+      fileIds,
+      createdAt: new Date().toISOString()
     };
   }
 
@@ -435,7 +461,31 @@
         color: "#3f745f",
         soft: "#dceadf",
         icon: "sprout",
-        featured: false
+        featured: false,
+        milestones: [
+          makeMilestone({
+            title: "确定访谈对象与研究问题",
+            deliverable: "访谈对象筛选标准和核心问题清单",
+            dueDate: today,
+            status: "done",
+            completedAt: new Date(addDays(-2).setHours(18, 30, 0, 0)).toISOString()
+          }),
+          makeMilestone({
+            title: "完成访谈提纲修订",
+            deliverable: "访谈提纲 v1 和组内确认记录",
+            dueDate: dateWithOffset(2)
+          }),
+          makeMilestone({
+            title: "完成第一轮访谈",
+            deliverable: "访谈记录汇总与初步编码",
+            dueDate: dateWithOffset(9)
+          }),
+          makeMilestone({
+            title: "提交阶段研究汇报",
+            deliverable: "阶段汇报 PPT 和问题复盘",
+            dueDate: dateWithOffset(18)
+          })
+        ]
       },
       {
         id: "business",
@@ -445,7 +495,31 @@
         color: "#b9604d",
         soft: "#f4dfd8",
         icon: "briefcase-business",
-        featured: true
+        featured: true,
+        milestones: [
+          makeMilestone({
+            title: "明确赛题与评价标准",
+            deliverable: "赛题拆解和评分维度表",
+            dueDate: dateWithOffset(-1),
+            status: "done",
+            completedAt: new Date(addDays(-3).setHours(21, 0, 0, 0)).toISOString()
+          }),
+          makeMilestone({
+            title: "完成市场规模测算",
+            deliverable: "市场模型、数据来源和假设说明",
+            dueDate: dateWithOffset(3)
+          }),
+          makeMilestone({
+            title: "完成目标用户画像",
+            deliverable: "用户画像、需求排序和访谈摘要",
+            dueDate: dateWithOffset(7)
+          }),
+          makeMilestone({
+            title: "交付商业计划书初稿",
+            deliverable: "完整商业计划书与演示文稿初稿",
+            dueDate: dateWithOffset(14)
+          })
+        ]
       }
     ];
 
@@ -661,6 +735,9 @@
 
     app.state.attachments ||= [];
     app.state.reviews ||= {};
+    app.state.projects.forEach((project) => {
+      project.milestones ||= [];
+    });
     ensureDailyRoutines(app.state);
     saveState();
   }
@@ -720,6 +797,23 @@
   function taskCompletionProgress(tasks) {
     if (!tasks.length) return 0;
     return Math.round((tasks.filter((task) => task.status === "done").length / tasks.length) * 100);
+  }
+
+  function sortedMilestones(project) {
+    return [...(project.milestones || [])].sort((a, b) => {
+      if (a.status === "done" && b.status !== "done") return 1;
+      if (a.status !== "done" && b.status === "done") return -1;
+      return String(a.dueDate).localeCompare(String(b.dueDate));
+    });
+  }
+
+  function milestoneProgress(project) {
+    const milestones = project.milestones || [];
+    if (!milestones.length) return 0;
+    return Math.round(
+      (milestones.filter((milestone) => milestone.status === "done").length / milestones.length) *
+        100
+    );
   }
 
   function openTasksFor(ownerType, ownerId) {
@@ -1309,6 +1403,9 @@
     const openTask = projectNextTask(project);
     const logCount = logsFor("project", project.id).length;
     const fileCount = fileMetadataForOwner("project", project.id).length;
+    const milestones = sortedMilestones(project);
+    const doneMilestones = milestones.filter((milestone) => milestone.status === "done").length;
+    const milestonePercent = milestoneProgress(project);
     return `
       <article class="project-card${project.featured ? " is-featured" : ""}" data-route="project" data-id="${esc(project.id)}" tabindex="0" role="button" aria-label="打开${esc(project.name)}">
         <div class="project-card-top">
@@ -1321,13 +1418,16 @@
         <p class="project-description">${esc(project.description)}</p>
         <div style="position:relative;z-index:1;margin-top:18px">
           <div class="progress-label">
-            <span>下一项行动</span>
-            <strong>${tasks.filter((task) => task.status !== "done").length} 项未完成</strong>
+            <span>里程碑进度</span>
+            <strong>${doneMilestones} / ${milestones.length}</strong>
           </div>
-          <p style="margin:0;font-size:.78rem">${esc(openTask?.title || "当前没有待办，先补一条下一步。")}</p>
+          <div class="progress-track" role="progressbar" aria-label="${esc(project.name)}里程碑进度" aria-valuenow="${milestonePercent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width:${milestonePercent}%;--progress-color:${project.featured ? "var(--lime)" : esc(project.color)}"></div>
+          </div>
+          <p style="margin:10px 0 0;font-size:.75rem">下一步：${esc(openTask?.title || "补一条项目待办")}</p>
         </div>
         <div class="project-footer">
-          <span><strong>${logCount}</strong> 条工作记录</span>
+          <span><strong>${logCount}</strong> 条记录</span>
           <span><strong>${fileCount}</strong> 个文件</span>
         </div>
       </article>
@@ -1337,12 +1437,65 @@
   function renderProjects() {
     viewRoot.innerHTML = `
       <div class="page-intro">
-        <p>项目不按课程节奏打卡，而是用工作记录、下一步行动和文件推进。里程碑会在后续版本加入。</p>
+        <p>项目用里程碑、工作记录、下一步行动和文件共同推进，阶段成果不再只留在记忆里。</p>
         <button class="button button-primary" type="button" data-action="new-task">${icon("plus")} 新建项目待办</button>
       </div>
       <section class="projects-grid">
         ${app.state.projects.map(renderProjectCard).join("")}
       </section>
+    `;
+  }
+
+  function renderMilestoneTimeline(project) {
+    const milestones = sortedMilestones(project);
+    if (!milestones.length) {
+      return emptyState(
+        "flag",
+        "还没有项目里程碑",
+        "先添加一个具体交付物或阶段节点，让项目不只剩零散待办。",
+        `<button class="button button-soft button-small" type="button" data-action="add-milestone" data-id="${esc(project.id)}">${icon("plus")} 添加里程碑</button>`
+      );
+    }
+    return `
+      <div class="milestone-summary">
+        <div>
+          <strong>${milestones.filter((milestone) => milestone.status === "done").length} 个已完成 · ${milestones.filter((milestone) => milestone.status !== "done").length} 个待推进</strong>
+          <span>里程碑用于标记阶段交付物，普通行动继续放在项目待办里。</span>
+        </div>
+        <span class="milestone-summary-value">${milestoneProgress(project)}%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="${esc(project.name)}里程碑进度" aria-valuenow="${milestoneProgress(project)}" aria-valuemin="0" aria-valuemax="100" style="margin-bottom:13px">
+        <div class="progress-fill" style="width:${milestoneProgress(project)}%;--progress-color:${esc(project.color)}"></div>
+      </div>
+      <div class="milestone-timeline">
+        ${milestones
+          .map((milestone) => {
+            const done = milestone.status === "done";
+            const linkedFiles = filesForIds(milestone.fileIds || []);
+            return `
+              <div class="milestone-row${done ? " is-done" : ""}">
+                <button class="milestone-dot" type="button" data-action="toggle-milestone" data-project="${esc(project.id)}" data-id="${esc(milestone.id)}" aria-label="${done ? "标记未完成" : "标记完成"}：${esc(milestone.title)}">
+                  ${icon("check")}
+                </button>
+                <div class="milestone-copy">
+                  <p class="milestone-title">${esc(milestone.title)}</p>
+                  ${milestone.deliverable ? `<p class="milestone-deliverable">${esc(milestone.deliverable)}</p>` : ""}
+                  <div class="milestone-meta">
+                    <span class="tiny-badge${!done && isDueTodayOrEarlier(milestone.dueDate) ? " warning" : done ? " success" : ""}">${done ? "已完成" : esc(relativeDate(milestone.dueDate))}</span>
+                    <span>截止 ${esc(formatDate(milestone.dueDate))}</span>
+                    ${linkedFiles.length ? `<span>· ${linkedFiles.length} 个关联文件</span>` : ""}
+                  </div>
+                  ${linkedFiles.length ? `<div style="margin-top:9px">${renderFileList(linkedFiles, { deletable: false })}</div>` : ""}
+                </div>
+                <div class="milestone-actions">
+                  <button class="mini-icon-button" type="button" data-action="link-milestone-files" data-project="${esc(project.id)}" data-id="${esc(milestone.id)}" aria-label="关联项目文件" data-tooltip="关联文件">${icon("paperclip")}</button>
+                  <button class="mini-icon-button" type="button" data-action="delete-milestone" data-project="${esc(project.id)}" data-id="${esc(milestone.id)}" aria-label="删除里程碑">${icon("trash-2")}</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
     `;
   }
 
@@ -1370,6 +1523,22 @@
     `;
   }
 
+  function isImageFile(file) {
+    return /\.(jpg|jpeg|png)$/i.test(file.name) || String(file.mime).startsWith("image/");
+  }
+
+  function isTextFile(file) {
+    return /\.(md|txt)$/i.test(file.name) || String(file.mime).startsWith("text/");
+  }
+
+  function isPdfFile(file) {
+    return /\.pdf$/i.test(file.name) || file.mime === "application/pdf";
+  }
+
+  function isPreviewableFile(file) {
+    return isImageFile(file) || isTextFile(file) || isPdfFile(file);
+  }
+
   function renderFileList(files, options = {}) {
     if (!files.length) {
       return `<p class="muted" style="font-size:.72rem;margin:0">还没有附件。支持 PDF、Office、文本和图片，单文件不超过 50 MB。</p>`;
@@ -1381,12 +1550,17 @@
             const extension = file.name.split(".").pop()?.toUpperCase() || "FILE";
             return `
               <div class="file-row">
-                <span class="file-icon">${icon("file-text")}</span>
+                <span class="file-icon">${icon(isImageFile(file) ? "image" : "file-text")}</span>
                 <div class="file-copy">
                   <strong>${esc(file.name)}</strong>
                   <span>${esc(extension)} · ${esc(formatBytes(file.size))} · ${esc(formatShortDate(file.createdAt.slice(0, 10)))}</span>
                 </div>
                 <div class="file-actions">
+                  ${
+                    isPreviewableFile(file)
+                      ? `<button class="mini-icon-button" type="button" data-action="preview-file" data-id="${esc(file.id)}" aria-label="预览 ${esc(file.name)}">${icon("eye")}</button>`
+                      : ""
+                  }
                   <button class="mini-icon-button" type="button" data-action="download-file" data-id="${esc(file.id)}" aria-label="下载 ${esc(file.name)}">${icon("download")}</button>
                   ${
                     options.deletable === false
@@ -1412,7 +1586,7 @@
       });
     const logs = logsFor("project", project.id);
     const files = fileMetadataForOwner("project", project.id);
-    const percent = taskCompletionProgress(tasks);
+    const percent = milestoneProgress(project);
     const circumference = 339.29;
     const offset = circumference - (percent / 100) * circumference;
 
@@ -1425,18 +1599,31 @@
           <p>${esc(project.description)}</p>
           <span class="subject-chip on-dark">${esc(project.subtitle)}</span>
         </div>
-        <div class="hero-progress" aria-label="任务完成进度 ${percent}%">
+        <div class="hero-progress" aria-label="里程碑完成进度 ${percent}%">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
             <circle class="ring-value" cx="60" cy="60" r="54" style="stroke-dashoffset:${offset}"></circle>
           </svg>
           <strong>${percent}%</strong>
-          <span>任务完成</span>
+          <span>里程碑进度</span>
         </div>
       </section>
 
       <div class="detail-grid">
         <div style="display:grid;gap:16px">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>项目里程碑</h2>
+                <p>用具体交付物和截止时间标记阶段成果。</p>
+              </div>
+              <button class="button button-soft button-small" type="button" data-action="add-milestone" data-id="${esc(project.id)}">${icon("plus")} 新里程碑</button>
+            </header>
+            <div class="panel-body">
+              ${renderMilestoneTimeline(project)}
+            </div>
+          </article>
+
           <article class="panel">
             <header class="panel-header">
               <div>
@@ -1487,6 +1674,7 @@
             </header>
             <div class="panel-body">
               <div class="detail-stats">
+                <div class="detail-stat"><span>里程碑</span><strong>${(project.milestones || []).filter((milestone) => milestone.status === "done").length}/${(project.milestones || []).length}</strong></div>
                 <div class="detail-stat"><span>已完成任务</span><strong>${tasks.filter((task) => task.status === "done").length}</strong></div>
                 <div class="detail-stat"><span>工作记录</span><strong>${logs.length}</strong></div>
                 <div class="detail-stat"><span>附件</span><strong>${files.length}</strong></div>
@@ -1857,6 +2045,10 @@
     modalLayer.classList.remove("is-open");
     modalLayer.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
+    if (app.activeFileUrl) {
+      URL.revokeObjectURL(app.activeFileUrl);
+      app.activeFileUrl = null;
+    }
     window.setTimeout(() => {
       if (!modalLayer.classList.contains("is-open")) modalBody.innerHTML = "";
     }, 190);
@@ -2004,9 +2196,9 @@
               <input name="nextDue" type="date" value="${dateWithOffset(2)}" />
             </label>
             <label class="form-field full">
-              <span>添加附件（可选）</span>
+              <span>添加照片或附件（可选）</span>
               <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
-              <small class="field-hint">支持 PDF、Office、文本和图片；单个文件不超过 50 MB。</small>
+              <small class="field-hint">图片、PDF 和文本可在站内预览；其他文件下载查看，单个文件不超过 50 MB。</small>
             </label>
           </div>
           <div class="form-actions">
@@ -2099,6 +2291,78 @@
     });
   }
 
+  function openMilestoneModal(projectId) {
+    const project = projectById(projectId);
+    if (!project) return;
+    openModal({
+      eyebrow: project.name,
+      title: "添加项目里程碑",
+      body: `
+        <form data-form="add-milestone">
+          <input type="hidden" name="projectId" value="${esc(project.id)}" />
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>阶段名称</span>
+              <input name="title" type="text" required maxlength="100" placeholder="例如：完成第一轮访谈" autocomplete="off" />
+            </label>
+            <label class="form-field full">
+              <span>交付物</span>
+              <textarea name="deliverable" maxlength="300" placeholder="完成这个里程碑时，应该留下什么具体成果？"></textarea>
+            </label>
+            <label class="form-field">
+              <span>截止日期</span>
+              <input name="dueDate" type="date" required value="${dateWithOffset(7)}" />
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">普通行动继续记录在项目待办中；里程碑只标记阶段交付。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("flag")} 添加里程碑</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openMilestoneFilesModal(projectId, milestoneId) {
+    const project = projectById(projectId);
+    const milestone = project?.milestones?.find((item) => item.id === milestoneId);
+    if (!project || !milestone) return;
+    const files = fileMetadataForOwner("project", project.id);
+    openModal({
+      eyebrow: project.name,
+      title: "关联项目文件",
+      body: `
+        <form data-form="link-milestone-files">
+          <input type="hidden" name="projectId" value="${esc(project.id)}" />
+          <input type="hidden" name="milestoneId" value="${esc(milestone.id)}" />
+          <p class="field-hint" style="margin:0 0 13px">选择与「${esc(milestone.title)}」相关的项目资料。文件仍保留在项目文件库中。</p>
+          ${
+            files.length
+              ? `<div class="checkbox-list">
+                  ${files
+                    .map(
+                      (file) => `
+                        <label class="checkbox-row">
+                          <input type="checkbox" name="fileIds" value="${esc(file.id)}" ${(milestone.fileIds || []).includes(file.id) ? "checked" : ""} />
+                          <span class="file-icon">${icon(isImageFile(file) ? "image" : "file-text")}</span>
+                          <span>${esc(file.name)}</span>
+                        </label>
+                      `
+                    )
+                    .join("")}
+                </div>`
+              : emptyState("folder-open", "还没有项目文件", "先在项目文件库上传资料，再回来关联到里程碑。")
+          }
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit" ${files.length ? "" : "disabled"}>${icon("save")} 保存关联</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
   function openUploadModal(ownerType, ownerId) {
     openModal({
       eyebrow: ownerTypeLabel(ownerType),
@@ -2157,11 +2421,34 @@
   function openSettingsModal() {
     const fileCount = app.state.attachments.length;
     const fileSize = app.state.attachments.reduce((sum, file) => sum + file.size, 0);
+    const installed =
+      window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
     openModal({
       eyebrow: "Local-first",
       title: "备份与设置",
       body: `
         <div class="settings-grid">
+          <section class="settings-card">
+            <div class="install-card">
+              <div class="install-copy">
+                <strong>${installed ? "学迹已安装到当前设备" : "安装学迹"}</strong>
+                <span>${
+                  installed
+                    ? "可以像普通应用一样从桌面或主屏幕启动。"
+                    : app.installPrompt
+                      ? "安装后可独立启动，并缓存页面供离线打开。"
+                      : "使用浏览器菜单中的“安装应用”或“添加到主屏幕”。"
+                }</span>
+              </div>
+              ${
+                installed
+                  ? `<span class="tiny-badge success">${icon("circle-check")} 已安装</span>`
+                  : app.installPrompt
+                    ? `<button class="button button-soft button-small" type="button" data-action="install-app">${icon("smartphone")} 安装</button>`
+                    : `<span class="tiny-badge">${icon("smartphone")} PWA</span>`
+              }
+            </div>
+          </section>
           <section class="settings-card">
             <h3>完整备份</h3>
             <p>导出任务、知识点、学习记录和附件。备份文件可能较大，请保存在安全的位置。</p>
@@ -2244,6 +2531,9 @@
       app.state = backup.state;
       app.state.attachments ||= [];
       app.state.reviews ||= {};
+      app.state.projects.forEach((project) => {
+        project.milestones ||= [];
+      });
       ensureDailyRoutines(app.state);
       saveState();
       closeModal();
@@ -2269,6 +2559,18 @@
     showToast("已恢复演示数据。");
   }
 
+  async function installPwa() {
+    if (!app.installPrompt) {
+      showToast("请使用浏览器菜单中的“安装应用”或“添加到主屏幕”。");
+      return;
+    }
+    app.installPrompt.prompt();
+    const choice = await app.installPrompt.userChoice;
+    app.installPrompt = null;
+    closeModal();
+    showToast(choice.outcome === "accepted" ? "学迹已添加到设备。" : "已取消安装。");
+  }
+
   async function downloadAttachment(fileId) {
     const metadata = app.state.attachments.find((file) => file.id === fileId);
     if (!metadata) return;
@@ -2280,6 +2582,47 @@
     triggerDownload(blob, metadata.name);
   }
 
+  async function openFilePreview(fileId) {
+    const metadata = app.state.attachments.find((file) => file.id === fileId);
+    if (!metadata) return;
+    const blob = await getFileBlob(fileId);
+    if (!blob) {
+      showToast("找不到文件内容，可能已被浏览器清理。", "error");
+      return;
+    }
+
+    if (app.activeFileUrl) URL.revokeObjectURL(app.activeFileUrl);
+    app.activeFileUrl = URL.createObjectURL(blob);
+    let preview = "";
+    if (isImageFile(metadata)) {
+      preview = `<div class="file-preview"><img src="${esc(app.activeFileUrl)}" alt="${esc(metadata.name)}" /></div>`;
+    } else if (isPdfFile(metadata)) {
+      preview = `<iframe class="file-preview-frame" src="${esc(app.activeFileUrl)}" title="${esc(metadata.name)}"></iframe>`;
+    } else if (isTextFile(metadata)) {
+      const text = (await blob.text()).slice(0, 120000);
+      preview = `<pre class="file-preview-text">${esc(text || "文件为空。")}</pre>`;
+    } else {
+      preview = emptyState(
+        "file-text",
+        "该格式暂不支持内嵌预览",
+        "可以下载后使用本机应用打开。",
+        `<button class="button button-soft button-small" type="button" data-action="download-file" data-id="${esc(metadata.id)}">${icon("download")} 下载文件</button>`
+      );
+    }
+
+    openModal({
+      eyebrow: ownerTypeLabel(metadata.ownerType),
+      title: metadata.name,
+      body: `
+        ${preview}
+        <div class="file-preview-meta">
+          <span>${esc(metadata.name.split(".").pop()?.toUpperCase() || "FILE")} · ${esc(formatBytes(metadata.size))} · ${esc(formatDate(metadata.createdAt.slice(0, 10)))}</span>
+          <button class="button button-soft button-small" type="button" data-action="download-file" data-id="${esc(metadata.id)}">${icon("download")} 下载</button>
+        </div>
+      `
+    });
+  }
+
   async function deleteAttachment(fileId) {
     const metadata = app.state.attachments.find((file) => file.id === fileId);
     if (!metadata) return;
@@ -2288,6 +2631,11 @@
     app.state.attachments = app.state.attachments.filter((file) => file.id !== fileId);
     app.state.logs.forEach((log) => {
       log.fileIds = (log.fileIds || []).filter((id) => id !== fileId);
+    });
+    app.state.projects.forEach((project) => {
+      (project.milestones || []).forEach((milestone) => {
+        milestone.fileIds = (milestone.fileIds || []).filter((id) => id !== fileId);
+      });
     });
     await deleteFileBlob(fileId);
     saveState();
@@ -2442,6 +2790,44 @@
         closeModal();
         renderPage();
         showToast("知识点已添加。");
+        return;
+      }
+
+      if (kind === "add-milestone") {
+        const data = new FormData(form);
+        const project = projectById(String(data.get("projectId") || ""));
+        const title = String(data.get("title") || "").trim();
+        const deliverable = String(data.get("deliverable") || "").trim();
+        const dueDate = String(data.get("dueDate") || "");
+        if (!project || !title || !dueDate) throw new Error("Missing milestone fields");
+        project.milestones ||= [];
+        project.milestones.push(
+          makeMilestone({
+            title,
+            deliverable,
+            dueDate,
+            status: "todo"
+          })
+        );
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("项目里程碑已添加。");
+        return;
+      }
+
+      if (kind === "link-milestone-files") {
+        const data = new FormData(form);
+        const project = projectById(String(data.get("projectId") || ""));
+        const milestone = project?.milestones?.find(
+          (item) => item.id === String(data.get("milestoneId") || "")
+        );
+        if (!project || !milestone) throw new Error("Milestone not found");
+        milestone.fileIds = data.getAll("fileIds").map(String);
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("里程碑关联文件已更新。");
         return;
       }
 
@@ -2671,12 +3057,48 @@
         openProjectLogModal(id);
         return;
       }
+      if (action === "add-milestone") {
+        openMilestoneModal(id);
+        return;
+      }
+      if (action === "toggle-milestone") {
+        const project = projectById(actionTarget.dataset.project);
+        const milestone = project?.milestones?.find((item) => item.id === id);
+        if (!project || !milestone) return;
+        const wasDone = milestone.status === "done";
+        milestone.status = wasDone ? "todo" : "done";
+        milestone.completedAt = wasDone ? null : new Date().toISOString();
+        if (!wasDone) app.state.xp += 30;
+        saveState();
+        renderPage();
+        showToast(wasDone ? "里程碑已恢复为待推进。" : "里程碑已完成，+30 XP。");
+        return;
+      }
+      if (action === "delete-milestone") {
+        const project = projectById(actionTarget.dataset.project);
+        const milestone = project?.milestones?.find((item) => item.id === id);
+        if (!project || !milestone) return;
+        if (!window.confirm(`删除里程碑「${milestone.title}」？`)) return;
+        project.milestones = project.milestones.filter((item) => item.id !== id);
+        saveState();
+        renderPage();
+        showToast("里程碑已删除。");
+        return;
+      }
+      if (action === "link-milestone-files") {
+        openMilestoneFilesModal(actionTarget.dataset.project, id);
+        return;
+      }
       if (action === "upload-project-file") {
         openUploadModal("project", id);
         return;
       }
       if (action === "download-file") {
         await downloadAttachment(id);
+        return;
+      }
+      if (action === "preview-file") {
+        await openFilePreview(id);
         return;
       }
       if (action === "delete-file") {
@@ -2697,6 +3119,10 @@
       }
       if (action === "reset-demo") {
         await resetDemoData();
+        return;
+      }
+      if (action === "install-app") {
+        await installPwa();
         return;
       }
     }
@@ -2780,6 +3206,25 @@
         renderPage();
       }
     });
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      app.installPrompt = event;
+    });
+    window.addEventListener("appinstalled", () => {
+      app.installPrompt = null;
+      showToast("学迹已安装到当前设备。");
+    });
+    window.addEventListener("offline", () => {
+      showToast("当前处于离线状态，已缓存的页面仍可继续使用。");
+    });
+    window.addEventListener("online", () => {
+      showToast("网络已恢复。");
+    });
+    if ("serviceWorker" in navigator && ["http:", "https:"].includes(location.protocol)) {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.warn("Service worker registration failed", error);
+      });
+    }
   }
 
   initialize();

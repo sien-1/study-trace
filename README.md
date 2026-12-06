@@ -1,6 +1,6 @@
 # 学迹 · Study Trace
 
-一个面向大学生日常学习节奏的本地优先学习工作台：用任务推动行动，用学习记录沉淀证据，用知识点、语言能力和项目进展反馈长期变化。
+一个面向大学生日常学习节奏的本地优先学习工作台：用任务推动行动，用学习记录沉淀证据，用知识点、语言能力和项目进展反馈长期变化。当前版本为 `v0.3.0`。
 
 [在线体验](https://sien-1.github.io/study-trace/) · [需求基线](docs/requirements.md) · [页面流程](docs/page-flow.md) · [工作日志](WORKLOG.md)
 
@@ -38,10 +38,10 @@
 | 今日 | 今日任务、待安排、截止日期、语言保底任务、晚间复盘 |
 | 学科 | 五门专业课程、英语、日语独立管理；知识点状态与进度可视化 |
 | 语言 | 每日保底任务、考试倒计时、进阶任务手动安排 |
-| 项目 | 大创与商赛工作记录、下一步任务、文件库 |
-| 记录 | 学习总结、所属板块、时间线、搜索、附件下载 |
+| 项目 | 里程碑、交付物、项目工作记录、下一步任务、文件库 |
+| 记录 | 学习总结、所属板块、时间线、搜索、附件预览与下载 |
 | 成长 | XP、等级、累计成果、无断签惩罚 |
-| 数据 | 本地保存、完整备份、附件恢复、公开代码与私有资料隔离 |
+| 数据 | 本地保存、完整备份、附件恢复、PWA 安装与离线缓存 |
 
 ## 响应式界面
 
@@ -51,6 +51,10 @@
   <img src="assets/today-preview.png" alt="桌面端今日页" width="72%" />
   <img src="assets/mobile-preview.png" alt="手机端今日页" width="24%" />
 </p>
+
+项目详情用里程碑组织阶段交付，并把工作记录、待办和资料放在同一条推进轨迹里。
+
+![项目里程碑与文件](assets/project-preview.png)
 
 ## 架构
 
@@ -81,6 +85,7 @@ flowchart LR
 - 使用原生 HTML、CSS 和 JavaScript，降低首版依赖与部署复杂度；
 - 状态存于 `localStorage`，文件存于 `IndexedDB`，保持本地优先；
 - 通过 JSON 备份把业务状态和文件内容绑定在一起，便于换设备恢复；
+- 通过 Manifest 和 Service Worker 提供可安装、可离线打开的应用外壳；
 - 使用 GitHub Actions 分别负责项目验证和 GitHub Pages 发布；
 - 采用 URL Hash 路由，使静态托管环境无需服务器重写规则。
 
@@ -124,10 +129,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\validate-project.ps1
 
 ### v0.3 · 资料与项目闭环
 
-- [ ] 项目里程碑、交付物和截止日期；
-- [ ] 图片、PDF 与文本附件站内预览；
-- [ ] PWA 安装与离线缓存；
-- [ ] 更新作品集截图和工作日志。
+- [x] 项目里程碑、交付物和截止日期；
+- [x] 图片、PDF 与文本附件站内预览；
+- [x] PWA 安装与离线缓存；
+- [x] 更新作品集截图和工作日志。
 
 ### 后续
 
@@ -151,3 +156,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\validate-project.ps1
 - [页面流程](docs/page-flow.md)
 - [SOP 裁剪对照](docs/sop-checklist.md)
 - [工作日志](WORKLOG.md)
+- [更新日志](CHANGELOG.md)

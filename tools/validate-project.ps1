@@ -5,8 +5,11 @@ $requiredFiles = @(
   "index.html",
   "styles.css",
   "app.js",
+  "sw.js",
+  "manifest.webmanifest",
   "README.md",
   "WORKLOG.md",
+  "CHANGELOG.md",
   ".gitignore",
   "docs/requirements.md",
   "docs/page-flow.md",
@@ -28,6 +31,15 @@ foreach ($reference in @("./styles.css", "./app.js", "./index.html")) {
   if (-not $index.Contains($reference)) {
     throw "index.html does not reference $reference"
   }
+}
+
+$manifest = Get-Content -LiteralPath (Join-Path $root "manifest.webmanifest") -Raw |
+  ConvertFrom-Json
+if ($manifest.display -ne "standalone" -or -not $manifest.icons) {
+  throw "PWA manifest is missing standalone display or icons."
+}
+if (-not $index.Contains('./manifest.webmanifest')) {
+  throw "index.html does not reference the PWA manifest."
 }
 
 $forbiddenFiles = Get-ChildItem -LiteralPath $root -Recurse -File |
