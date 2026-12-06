@@ -4,6 +4,8 @@
 
 当前版本使用演示数据启动，可以直接完成任务、上传附件、调整知识点状态和导出备份，用来验证核心流程。真实学习数据只保存在当前浏览器中，不会进入公开仓库。
 
+公开演示站：<https://sien-1.github.io/study-trace/>
+
 ## 本地运行
 
 推荐使用 Chrome 或 Edge，并优先通过本地服务器打开：
@@ -61,6 +63,8 @@ study-trace/
 │  ├─ page-flow.md
 │  └─ sop-checklist.md
 ├─ .gitignore
-├─ .github/workflows/validate.yml
+├─ .github/workflows/
+│  ├─ validate.yml
+│  └─ pages.yml
 └─ README.md
 ```
