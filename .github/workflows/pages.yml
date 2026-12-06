@@ -30,10 +30,17 @@ jobs:
         with:
           enablement: true
 
+      - name: Prepare site
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js _site/
+          cp -R assets _site/
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy site
         id: deployment
