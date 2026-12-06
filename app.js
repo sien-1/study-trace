@@ -1,0 +1,2786 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "xueji-study-trace-v1";
+  const DB_NAME = "xueji-study-trace-files";
+  const DB_STORE = "files";
+  const XP_PER_LEVEL = 400;
+  const MAX_FILE_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_EXTENSIONS = new Set([
+    "pdf",
+    "doc",
+    "docx",
+    "ppt",
+    "pptx",
+    "xls",
+    "xlsx",
+    "md",
+    "txt",
+    "jpg",
+    "jpeg",
+    "png"
+  ]);
+
+  const STATUS_META = {
+    new: { label: "未开始", value: 0 },
+    learning: { label: "学习中", value: 34 },
+    understood: { label: "已理解", value: 68 },
+    mastered: { label: "已掌握", value: 100 }
+  };
+
+  const LEVEL_NAMES = [
+    "刚发芽",
+    "初识节奏",
+    "稳定生长",
+    "渐入佳境",
+    "枝叶舒展",
+    "自成一林"
+  ];
+
+  const app = {
+    state: null,
+    view: "today",
+    focusId: null,
+    taskTab: "today",
+    subjectFilter: "all",
+    recordFilter: "all",
+    recordQuery: "",
+    activeModal: null,
+    memoryFiles: new Map()
+  };
+
+  const viewRoot = document.getElementById("view-root");
+  const pageTitle = document.getElementById("page-title");
+  const topDate = document.getElementById("top-date");
+  const sidebarLevel = document.getElementById("sidebar-level");
+  const modalLayer = document.getElementById("modal-layer");
+  const modalEyebrow = document.getElementById("modal-eyebrow");
+  const modalTitle = document.getElementById("modal-title");
+  const modalBody = document.getElementById("modal-body");
+  const toastRegion = document.getElementById("toast-region");
+
+  function uid(prefix = "id") {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return `${prefix}-${window.crypto.randomUUID()}`;
+    }
+    return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function esc(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function localDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function dateFromKey(key) {
+    if (!key) return null;
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0);
+  }
+
+  function addDays(days, from = new Date()) {
+    const date = new Date(from);
+    date.setDate(date.getDate() + days);
+    return date;
+  }
+
+  function dateWithOffset(days) {
+    return localDateKey(addDays(days));
+  }
+
+  function formatDate(key, includeYear = false) {
+    const date = dateFromKey(key);
+    if (!date) return "未设置";
+    return new Intl.DateTimeFormat("zh-CN", {
+      ...(includeYear ? { year: "numeric" } : {}),
+      month: "long",
+      day: "numeric"
+    }).format(date);
+  }
+
+  function formatShortDate(key) {
+    const date = dateFromKey(key);
+    if (!date) return "待定";
+    return new Intl.DateTimeFormat("zh-CN", {
+      month: "short",
+      day: "numeric"
+    }).format(date);
+  }
+
+  function relativeDate(key) {
+    if (!key) return "未设置";
+    const target = dateFromKey(key);
+    const today = dateFromKey(localDateKey());
+    const diff = Math.round((target - today) / 86400000);
+    if (diff === 0) return "今天";
+    if (diff === 1) return "明天";
+    if (diff === -1) return "昨天";
+    if (diff > 1 && diff < 7) return `${diff} 天后`;
+    if (diff < -1) return "已到期";
+    return formatShortDate(key);
+  }
+
+  function dateTileParts(key) {
+    const date = dateFromKey(key);
+    if (!date) return { day: "--", month: "待定" };
+    return {
+      day: String(date.getDate()),
+      month: `${date.getMonth() + 1}月`
+    };
+  }
+
+  function displayToday() {
+    return new Intl.DateTimeFormat("zh-CN", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
+    }).format(new Date());
+  }
+
+  function formatBytes(bytes = 0) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function levelInfo() {
+    const xp = Math.max(0, Number(app.state?.xp) || 0);
+    const levelIndex = Math.floor(xp / XP_PER_LEVEL);
+    return {
+      level: levelIndex + 1,
+      name: LEVEL_NAMES[Math.min(levelIndex, LEVEL_NAMES.length - 1)],
+      current: xp % XP_PER_LEVEL,
+      next: XP_PER_LEVEL,
+      percent: Math.round(((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100),
+      total: xp
+    };
+  }
+
+  function icon(name) {
+    const paths = {
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      "book-open": '<path d="M2.5 5.5A2.5 2.5 0 0 1 5 3h5v16H5a2.5 2.5 0 0 0-2.5 2.5v-16ZM21.5 5.5A2.5 2.5 0 0 0 19 3h-5v16h5a2.5 2.5 0 0 1 2.5 2.5v-16Z"/>',
+      layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+      "notebook-pen": '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.6"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="m18.4 2.6 2 2L14 11l-3 1 1-3 6.4-6.4Z"/>',
+      sprout: '<path d="M12 21V9"/><path d="M12 14c-4.5 0-8-3-8-8 4.5 0 8 3 8 8Z"/><path d="M12 17c4.5 0 8-3 8-8-4.5 0-8 3-8 8Z"/>',
+      "settings-2": '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+      "database-backup": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3 1.3 0 2.6-.1 3.7-.4"/><path d="M4 11v6c0 1.7 3.6 3 8 3"/><path d="M18 15v6"/><path d="m15 18 3-3 3 3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      check: '<path d="m5 12 4 4L19 6"/>',
+      x: '<path d="m18 6-12 12M6 6l12 12"/>',
+      "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      "arrow-left": '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+      "calendar-days": '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+      "clock-3": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5h5"/>',
+      "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
+      upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>',
+      download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+      "trash-2": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+      leaf: '<path d="M20 3C12 3 5 7 5 15c0 3 2 5 5 5 8 0 10-9 10-17Z"/><path d="M4 21c2-6 6-10 12-13"/>',
+      "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+      "more-horizontal": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+      sparkles: '<path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3ZM19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14ZM5 13l.7 2.3L8 16l-2.3.7L5 19l-.7-2.3L2 16l2.3-.7L5 13Z"/>',
+      "graduation-cap": '<path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11.5V16c2.5 2 9.5 2 12 0v-4.5M22 9v5"/>',
+      languages: '<path d="M5 4h10M10 2v2M7 4c.5 4 2.7 7 6 9M13 4c-.5 3.7-2.5 6.7-6 9"/><path d="m13 20 4-10 4 10M14.5 17h5"/>',
+      "briefcase-business": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/>',
+      "flask-conical": '<path d="M9 3h6M10 3v6l-6 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-6-9V3"/><path d="M7 15h10"/>',
+      "chart-no-axes-combined": '<path d="M3 3v18h18"/><path d="m7 16 4-5 4 3 5-7"/>',
+      atom: '<circle cx="12" cy="12" r="1"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+      "scroll-text": '<path d="M8 21h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2Z"/><path d="M10 7h6M10 11h6M10 15h4"/>',
+      "list-todo": '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
+      "folder-open": '<path d="M3 7h7l2 2h9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3 12h18"/>',
+      "circle-check": '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+      save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-7h10v7"/>',
+      "undo-2": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-1"/>',
+      award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-3 4.5 3-1-9"/>',
+      paperclip: '<path d="m20.5 11.5-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
+      "pen-line": '<path d="m12 20 9-9a2.1 2.1 0 0 0-3-3l-9 9-1 4 4-1Z"/><path d="M4 20h4"/>',
+      "rotate-ccw": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+      "calendar-plus": '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 13v6M9 16h6"/>',
+      "file-check-2": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 15l2 2 4-4"/>'
+    };
+    const path = paths[name] || paths["circle-check"];
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  }
+
+  function hydrateStaticIcons() {
+    document.querySelectorAll("[data-icon]").forEach((element) => {
+      element.innerHTML = icon(element.dataset.icon);
+    });
+  }
+
+  function makeSubject({
+    id,
+    name,
+    subtitle,
+    category,
+    color,
+    soft,
+    iconName,
+    description,
+    examDate = null,
+    routines = [],
+    knowledgePoints = []
+  }) {
+    return {
+      id,
+      name,
+      subtitle,
+      category,
+      color,
+      soft,
+      icon: iconName,
+      description,
+      examDate,
+      routines,
+      knowledgePoints
+    };
+  }
+
+  function makeKp(chapter, title, status = "new") {
+    return {
+      id: uid("kp"),
+      chapter,
+      title,
+      status,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function makeTask({
+    title,
+    ownerType,
+    ownerId,
+    status = "inbox",
+    dueDate = dateWithOffset(1),
+    plannedDate = null,
+    completedAt = null,
+    routineId = null,
+    routineDate = null
+  }) {
+    return {
+      id: uid("task"),
+      title,
+      ownerType,
+      ownerId,
+      status,
+      dueDate,
+      plannedDate,
+      completedAt,
+      routineId,
+      routineDate,
+      createdAt: new Date().toISOString()
+    };
+  }
+
+  function createSeedState() {
+    const today = localDateKey();
+    const yesterday = dateWithOffset(-1);
+    const twoDaysAgo = dateWithOffset(-2);
+    const threeDaysAgo = dateWithOffset(-3);
+
+    const organic = makeSubject({
+      id: "organic",
+      name: "有机化学",
+      subtitle: "反应机理 · 官能团",
+      category: "course",
+      color: "#d35f49",
+      soft: "#f7dfd8",
+      iconName: "flask-conical",
+      description: "把反应路径、机理和代表性官能团串成一张可回看的知识网络。",
+      knowledgePoints: [
+        makeKp("第 6 章", "立体化学与手性", "understood"),
+        makeKp("第 7 章", "亲核取代反应", "learning"),
+        makeKp("第 7 章", "消除反应与竞争路径", "new"),
+        makeKp("第 8 章", "芳香族亲电取代", "learning"),
+        makeKp("第 8 章", "定位效应", "new"),
+        makeKp("第 9 章", "羰基化合物的加成", "new")
+      ]
+    });
+
+    const physical = makeSubject({
+      id: "physical",
+      name: "物理化学",
+      subtitle: "热力学 · 动力学",
+      category: "course",
+      color: "#477b89",
+      soft: "#dce9ec",
+      iconName: "atom",
+      description: "关注公式成立条件、状态函数与典型题之间的迁移关系。",
+      knowledgePoints: [
+        makeKp("第 2 章", "热力学第一定律", "mastered"),
+        makeKp("第 2 章", "焓与热容", "understood"),
+        makeKp("第 3 章", "熵与热力学第二定律", "learning"),
+        makeKp("第 3 章", "吉布斯自由能", "learning"),
+        makeKp("第 4 章", "化学势与相平衡", "new")
+      ]
+    });
+
+    const anatomy = makeSubject({
+      id: "anatomy",
+      name: "系统解剖学",
+      subtitle: "结构 · 通路 · 空间关系",
+      category: "course",
+      color: "#947451",
+      soft: "#eee3d5",
+      iconName: "book-open",
+      description: "用结构图和传导通路建立空间记忆，及时标记容易混淆的部分。",
+      knowledgePoints: [
+        makeKp("运动系统", "上肢骨与关节", "mastered"),
+        makeKp("运动系统", "下肢肌群", "understood"),
+        makeKp("神经系统", "脑神经组成", "learning"),
+        makeKp("神经系统", "感觉传导通路", "new"),
+        makeKp("内脏学", "消化系统结构", "learning")
+      ]
+    });
+
+    const probability = makeSubject({
+      id: "probability",
+      name: "概率统计",
+      subtitle: "分布 · 推断 · 应用",
+      category: "course",
+      color: "#6f75a5",
+      soft: "#e5e5f2",
+      iconName: "chart-no-axes-combined",
+      description: "把概念、典型分布和题型拆开理解，避免只记解题步骤。",
+      knowledgePoints: [
+        makeKp("第 3 章", "随机变量与分布函数", "mastered"),
+        makeKp("第 4 章", "常见概率分布", "understood"),
+        makeKp("第 6 章", "参数估计", "learning"),
+        makeKp("第 7 章", "假设检验", "learning"),
+        makeKp("第 8 章", "方差分析与回归", "new")
+      ]
+    });
+
+    const marxism = makeSubject({
+      id: "marxism",
+      name: "马克思主义基本原理",
+      subtitle: "概念 · 原理 · 现实问题",
+      category: "course",
+      color: "#a26055",
+      soft: "#f1dedb",
+      iconName: "scroll-text",
+      description: "围绕核心概念和论证结构整理材料，准备实践报告与期末复习。",
+      knowledgePoints: [
+        makeKp("第一章", "物质与意识", "understood"),
+        makeKp("第二章", "实践与认识", "learning"),
+        makeKp("第三章", "社会基本矛盾", "new"),
+        makeKp("第四章", "资本主义生产方式", "new")
+      ]
+    });
+
+    const english = makeSubject({
+      id: "english",
+      name: "英语",
+      subtitle: "CET-6 · 能力推进",
+      category: "language",
+      color: "#367a69",
+      soft: "#d8ebe4",
+      iconName: "languages",
+      description: "用保底任务维持输入频率，在考前增加精听、阅读和写作输出。",
+      examDate: dateWithOffset(13),
+      routines: [
+        { id: "english-listening", title: "六级听力精听", meta: "15 分钟" },
+        { id: "english-vocab", title: "单词复习", meta: "30 个" }
+      ],
+      knowledgePoints: [
+        makeKp("听力", "长对话与讲座结构", "understood"),
+        makeKp("阅读", "长篇阅读定位", "learning"),
+        makeKp("写作", "议论文结构", "learning"),
+        makeKp("翻译", "中国文化主题表达", "new")
+      ]
+    });
+
+    const japanese = makeSubject({
+      id: "japanese",
+      name: "日语",
+      subtitle: "JLPT N2 · 能力推进",
+      category: "language",
+      color: "#9a7144",
+      soft: "#f2e4cf",
+      iconName: "languages",
+      description: "保持词汇和听力输入，在考试阶段集中推进语法辨析与阅读速度。",
+      examDate: dateWithOffset(26),
+      routines: [
+        { id: "japanese-vocab", title: "N2 词汇复习", meta: "25 个" },
+        { id: "japanese-grammar", title: "文法点精读", meta: "20 分钟" }
+      ],
+      knowledgePoints: [
+        makeKp("词汇", "高频汉字词", "learning"),
+        makeKp("语法", "条件与假设表达", "understood"),
+        makeKp("阅读", "长篇信息检索", "new"),
+        makeKp("听力", "即时应答", "learning")
+      ]
+    });
+
+    const projects = [
+      {
+        id: "dachuang",
+        name: "大创项目",
+        subtitle: "研究与方案推进",
+        description: "把调研、讨论和下一步动作留在同一条工作轨迹里。",
+        color: "#3f745f",
+        soft: "#dceadf",
+        icon: "sprout",
+        featured: false
+      },
+      {
+        id: "business",
+        name: "商学院竞赛",
+        subtitle: "商业分析与协作",
+        description: "围绕交付物整理材料、记录进展，并把结论转成下一项行动。",
+        color: "#b9604d",
+        soft: "#f4dfd8",
+        icon: "briefcase-business",
+        featured: true
+      }
+    ];
+
+    const taskChem = makeTask({
+      title: "复习亲核取代反应机理",
+      ownerType: "subject",
+      ownerId: organic.id,
+      status: "today",
+      dueDate: today,
+      plannedDate: today
+    });
+    const taskPhysical = makeTask({
+      title: "整理热力学第二定律公式",
+      ownerType: "subject",
+      ownerId: physical.id,
+      status: "today",
+      dueDate: dateWithOffset(1),
+      plannedDate: today
+    });
+    const taskEnglish = makeTask({
+      title: "六级听力精听",
+      ownerType: "subject",
+      ownerId: english.id,
+      status: "today",
+      dueDate: today,
+      plannedDate: today,
+      routineId: "english-listening",
+      routineDate: today
+    });
+    const taskJapanese = makeTask({
+      title: "文法点精读：条件表达",
+      ownerType: "subject",
+      ownerId: japanese.id,
+      status: "today",
+      dueDate: today,
+      plannedDate: today,
+      routineId: "japanese-grammar",
+      routineDate: today
+    });
+    const taskDone = makeTask({
+      title: "完成假设检验选择题 1–8",
+      ownerType: "subject",
+      ownerId: probability.id,
+      status: "done",
+      dueDate: today,
+      plannedDate: today,
+      completedAt: new Date().toISOString()
+    });
+
+    const tasks = [
+      taskChem,
+      taskPhysical,
+      taskEnglish,
+      taskJapanese,
+      taskDone,
+      makeTask({
+        title: "梳理神经系统感觉传导通路",
+        ownerType: "subject",
+        ownerId: anatomy.id,
+        dueDate: dateWithOffset(2)
+      }),
+      makeTask({
+        title: "完成第 7 章假设检验课后题",
+        ownerType: "subject",
+        ownerId: probability.id,
+        dueDate: dateWithOffset(3)
+      }),
+      makeTask({
+        title: "整理实践报告提纲",
+        ownerType: "subject",
+        ownerId: marxism.id,
+        dueDate: dateWithOffset(5)
+      }),
+      makeTask({
+        title: "完成第 8 章习题 1–12",
+        ownerType: "subject",
+        ownerId: organic.id,
+        dueDate: dateWithOffset(4)
+      }),
+      makeTask({
+        title: "修订项目访谈提纲",
+        ownerType: "project",
+        ownerId: "dachuang",
+        dueDate: today
+      }),
+      makeTask({
+        title: "整理商赛市场规模数据",
+        ownerType: "project",
+        ownerId: "business",
+        dueDate: dateWithOffset(2)
+      })
+    ];
+
+    const logs = [
+      {
+        id: uid("log"),
+        taskId: taskDone.id,
+        title: taskDone.title,
+        ownerType: "subject",
+        ownerId: probability.id,
+        summary: "把假设检验的拒绝域和 p 值判断重新过了一遍，易混点是把单双侧检验的条件写完整。",
+        createdAt: new Date().toISOString(),
+        fileIds: [],
+        xp: 20
+      },
+      {
+        id: uid("log"),
+        taskId: null,
+        title: "整理有机反应机理笔记",
+        ownerType: "subject",
+        ownerId: organic.id,
+        summary: "用箭头推动电子转移的方式重画了 SN1 和 SN2，发现自己在立体化学部分还需要再核对一次。",
+        createdAt: new Date(addDays(-1).setHours(20, 20, 0, 0)).toISOString(),
+        fileIds: [],
+        xp: 20
+      },
+      {
+        id: uid("log"),
+        taskId: null,
+        title: "大创访谈提纲讨论",
+        ownerType: "project",
+        ownerId: "dachuang",
+        summary: "和组员确认了访谈对象的筛选条件，下一步需要把问题从研究主题改写成更容易回答的开放式问题。",
+        createdAt: new Date(addDays(-2).setHours(19, 40, 0, 0)).toISOString(),
+        fileIds: [],
+        xp: 20
+      },
+      {
+        id: uid("log"),
+        taskId: null,
+        title: "六级阅读精练",
+        ownerType: "subject",
+        ownerId: english.id,
+        summary: "完成两篇长篇阅读，定位速度有提升，但选项同义替换仍然容易漏看。",
+        createdAt: new Date(addDays(-3).setHours(21, 5, 0, 0)).toISOString(),
+        fileIds: [],
+        xp: 20
+      }
+    ];
+
+    return {
+      version: 1,
+      createdAt: new Date().toISOString(),
+      xp: 560,
+      subjects: [
+        organic,
+        physical,
+        anatomy,
+        probability,
+        marxism,
+        english,
+        japanese
+      ],
+      projects,
+      tasks,
+      logs,
+      attachments: [],
+      reviews: {
+        [yesterday]: {
+          text: "把有机机理重新画了一遍，明天优先处理热力学公式和英语听力。",
+          savedAt: new Date(addDays(-1).setHours(22, 10, 0, 0)).toISOString()
+        },
+        [twoDaysAgo]: {
+          text: "项目讨论推进了一步，概率统计还需要在周末补上习题。",
+          savedAt: new Date(addDays(-2).setHours(22, 5, 0, 0)).toISOString()
+        }
+      }
+    };
+  }
+
+  function ensureDailyRoutines(state) {
+    const today = localDateKey();
+    state.subjects
+      .filter((subject) => subject.category === "language")
+      .forEach((subject) => {
+        subject.routines.forEach((routine) => {
+          const exists = state.tasks.some(
+            (task) =>
+              task.ownerType === "subject" &&
+              task.ownerId === subject.id &&
+              task.routineId === routine.id &&
+              task.routineDate === today
+          );
+          if (!exists) {
+            state.tasks.push(
+              makeTask({
+                title: routine.title,
+                ownerType: "subject",
+                ownerId: subject.id,
+                dueDate: today,
+                routineId: routine.id,
+                routineDate: today
+              })
+            );
+          }
+        });
+      });
+  }
+
+  function loadState() {
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      stored = null;
+    }
+
+    if (stored && stored.version === 1 && Array.isArray(stored.subjects)) {
+      app.state = stored;
+    } else {
+      app.state = createSeedState();
+    }
+
+    app.state.attachments ||= [];
+    app.state.reviews ||= {};
+    ensureDailyRoutines(app.state);
+    saveState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(app.state));
+    } catch (error) {
+      console.error(error);
+      showToast("本地数据保存失败，请检查浏览器存储权限。", "error");
+    }
+  }
+
+  function subjectById(id) {
+    return app.state.subjects.find((subject) => subject.id === id) || null;
+  }
+
+  function projectById(id) {
+    return app.state.projects.find((project) => project.id === id) || null;
+  }
+
+  function taskOwner(task) {
+    return task.ownerType === "subject"
+      ? subjectById(task.ownerId)
+      : projectById(task.ownerId);
+  }
+
+  function ownerTypeLabel(ownerType) {
+    if (ownerType === "subject") return "学科";
+    if (ownerType === "project") return "项目";
+    if (ownerType === "task") return "任务";
+    if (ownerType === "record") return "记录";
+    return "资料";
+  }
+
+  function ownerLabel(ownerType, ownerId) {
+    if (ownerType === "subject") return subjectById(ownerId)?.name || "学科";
+    if (ownerType === "project") return projectById(ownerId)?.name || "项目";
+    if (ownerType === "task") {
+      return app.state.tasks.find((task) => task.id === ownerId)?.title || "任务";
+    }
+    if (ownerType === "record") {
+      return app.state.logs.find((log) => log.id === ownerId)?.title || "记录";
+    }
+    return "资料";
+  }
+
+  function subjectProgress(subject) {
+    if (!subject.knowledgePoints.length) return 0;
+    const total = subject.knowledgePoints.reduce(
+      (sum, point) => sum + (STATUS_META[point.status]?.value || 0),
+      0
+    );
+    return Math.round(total / subject.knowledgePoints.length);
+  }
+
+  function taskCompletionProgress(tasks) {
+    if (!tasks.length) return 0;
+    return Math.round((tasks.filter((task) => task.status === "done").length / tasks.length) * 100);
+  }
+
+  function openTasksFor(ownerType, ownerId) {
+    return app.state.tasks
+      .filter(
+        (task) =>
+          task.ownerType === ownerType &&
+          task.ownerId === ownerId &&
+          task.status !== "done"
+      )
+      .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+  }
+
+  function logsFor(ownerType, ownerId) {
+    return app.state.logs
+      .filter((log) => log.ownerType === ownerType && log.ownerId === ownerId)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function fileMetadataForOwner(ownerType, ownerId) {
+    return app.state.attachments.filter(
+      (file) => file.ownerType === ownerType && file.ownerId === ownerId
+    );
+  }
+
+  function filesForIds(ids = []) {
+    return ids
+      .map((id) => app.state.attachments.find((file) => file.id === id))
+      .filter(Boolean);
+  }
+
+  function isDueTodayOrEarlier(dateKey) {
+    return Boolean(dateKey) && dateKey <= localDateKey();
+  }
+
+  function masterCount() {
+    return app.state.subjects.reduce(
+      (count, subject) =>
+        count + subject.knowledgePoints.filter((point) => point.status === "mastered").length,
+      0
+    );
+  }
+
+  function doneTaskCount() {
+    return app.state.tasks.filter((task) => task.status === "done").length;
+  }
+
+  function weeklyLogs() {
+    const start = dateFromKey(dateWithOffset(-6));
+    return app.state.logs.filter((log) => new Date(log.createdAt) >= start);
+  }
+
+  function taskDueBadge(task) {
+    if (task.status === "done") {
+      return `<span class="tiny-badge success">${icon("check")} 已完成</span>`;
+    }
+    const label = relativeDate(task.dueDate);
+    const warning = isDueTodayOrEarlier(task.dueDate) ? " warning" : "";
+    return `<span class="tiny-badge${warning}">${icon("calendar-days")} ${esc(label)}</span>`;
+  }
+
+  function ownerChip(task, onDark = false) {
+    const owner = taskOwner(task);
+    const color = owner?.color || "#254b3d";
+    const soft = owner?.soft || "#dce8dc";
+    return `<span class="subject-chip${onDark ? " on-dark" : ""}" style="--subject-color:${esc(color)};background:${onDark ? "" : esc(soft)}">${esc(owner?.name || "未分类")}</span>`;
+  }
+
+  function taskRow(task, options = {}) {
+    const { compact = false } = options;
+    const isDone = task.status === "done";
+    const canMove = task.status === "inbox";
+    const canReturn = task.status === "today";
+    const files = fileMetadataForOwner("task", task.id);
+    return `
+      <article class="task-row${isDone ? " is-done" : ""}" data-task-id="${esc(task.id)}">
+        <button
+          class="task-check"
+          type="button"
+          data-action="task-complete"
+          data-id="${esc(task.id)}"
+          aria-label="${isDone ? "任务已完成" : "完成任务并打卡"}"
+          ${isDone ? "disabled" : ""}
+        >
+          ${icon("check")}
+        </button>
+        <div class="task-content">
+          <div class="task-title-row">
+            <p class="task-title">${esc(task.title)}</p>
+          </div>
+          <div class="task-meta">
+            ${ownerChip(task)}
+            ${taskDueBadge(task)}
+            ${task.plannedDate === localDateKey() && !isDone ? "<span>已加入今天</span>" : ""}
+          </div>
+        </div>
+        <div class="task-actions">
+          ${
+            compact
+              ? ""
+              : `<button class="task-action" type="button" data-action="task-files" data-id="${esc(task.id)}" aria-label="管理任务附件" data-tooltip="任务附件">
+                  ${icon("paperclip")}${files.length ? `<span class="sr-only">${files.length} 个附件</span>` : ""}
+                </button>`
+          }
+          ${
+            canMove
+              ? `<button class="task-action" type="button" data-action="task-move-today" data-id="${esc(task.id)}" aria-label="加入今日" data-tooltip="加入今日">${icon("arrow-right")}</button>`
+              : ""
+          }
+          ${
+            canReturn
+              ? `<button class="task-action" type="button" data-action="task-return-inbox" data-id="${esc(task.id)}" aria-label="移回待安排" data-tooltip="移回待安排">${icon("undo-2")}</button>`
+              : ""
+          }
+        </div>
+      </article>
+    `;
+  }
+
+  function emptyState(iconName, title, copy, actionHtml = "") {
+    return `
+      <div class="empty-state">
+        <div class="empty-state-icon">${icon(iconName)}</div>
+        <h3>${esc(title)}</h3>
+        <p>${esc(copy)}</p>
+        ${actionHtml}
+      </div>
+    `;
+  }
+
+  function renderTaskList(tasks, emptyIcon = "circle-check") {
+    if (!tasks.length) {
+      return emptyState(
+        emptyIcon,
+        "这里暂时很安静",
+        "创建任务，或者从待安排里挑选今天最值得推进的几件事。",
+        `<button class="button button-soft button-small" type="button" data-action="new-task">${icon("plus")} 新建任务</button>`
+      );
+    }
+    return `<div class="task-list">${tasks.map((task) => taskRow(task)).join("")}</div>`;
+  }
+
+  function progressItem(subject) {
+    const percent = subjectProgress(subject);
+    return `
+      <div class="progress-item">
+        <div class="progress-top">
+          <strong>${esc(subject.name)}</strong>
+          <span>${percent}%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="${esc(subject.name)}知识点进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" style="width:${percent}%;--progress-color:${esc(subject.color)}"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function deadlineRows() {
+    return app.state.tasks
+      .filter((task) => task.status !== "done" && task.dueDate)
+      .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))
+      .slice(0, 5)
+      .map((task) => {
+        const { day, month } = dateTileParts(task.dueDate);
+        const urgent = isDueTodayOrEarlier(task.dueDate);
+        return `
+          <div class="deadline-row${urgent ? " is-urgent" : ""}">
+            <div class="date-tile">
+              <strong>${esc(day)}</strong>
+              <span>${esc(month)}</span>
+            </div>
+            <div class="deadline-copy">
+              <strong>${esc(task.title)}</strong>
+              <span>${esc(taskOwner(task)?.name || "未分类")} · ${esc(relativeDate(task.dueDate))}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function languageTodayTasks(subject) {
+    const today = localDateKey();
+    return app.state.tasks
+      .filter(
+        (task) =>
+          task.ownerType === "subject" &&
+          task.ownerId === subject.id &&
+          (task.routineDate === today ||
+            task.plannedDate === today ||
+            (task.status === "done" && task.completedAt?.slice(0, 10) === today))
+      )
+      .sort((a, b) => {
+        if (a.status === "done" && b.status !== "done") return 1;
+        if (a.status !== "done" && b.status === "done") return -1;
+        return String(a.title).localeCompare(String(b.title), "zh-CN");
+      });
+  }
+
+  function renderLanguageCard(subject) {
+    const tasks = languageTodayTasks(subject);
+    const examDays = subject.examDate
+      ? Math.max(0, Math.ceil((dateFromKey(subject.examDate) - new Date()) / 86400000))
+      : null;
+    const taskHtml = tasks.length
+      ? tasks
+          .slice(0, 3)
+          .map(
+            (task) => `
+              <div class="micro-task${task.status === "done" ? " is-done" : ""}">
+                <button class="micro-check" type="button" data-action="task-complete" data-id="${esc(task.id)}" aria-label="${task.status === "done" ? "已完成" : "完成" + esc(task.title)}" ${task.status === "done" ? "disabled" : ""}>
+                  ${icon("check")}
+                </button>
+                <span>${esc(task.title)}</span>
+              </div>
+            `
+          )
+          .join("")
+      : `<div class="micro-task"><span class="muted">今天还没有语言任务</span></div>`;
+    return `
+      <div class="language-card">
+        <div class="language-head">
+          <div class="language-name">
+            <span class="language-mark" style="--subject-color:${esc(subject.color)}">${subject.id === "english" ? "EN" : "JP"}</span>
+            ${esc(subject.name)}
+          </div>
+          <span class="language-exam">${examDays === null ? "长期学习" : `距考试 ${examDays} 天`}</span>
+        </div>
+        ${taskHtml}
+      </div>
+    `;
+  }
+
+  function renderToday() {
+    const today = localDateKey();
+    const todaysTasks = app.state.tasks
+      .filter(
+        (task) =>
+          task.status === "today" ||
+          (task.status === "done" && task.completedAt?.slice(0, 10) === today)
+      )
+      .sort((a, b) => {
+        if (a.status === "done" && b.status !== "done") return 1;
+        if (a.status !== "done" && b.status === "done") return -1;
+        return String(a.dueDate).localeCompare(String(b.dueDate));
+      });
+    const candidateTasks = app.state.tasks
+      .filter((task) => task.status === "inbox")
+      .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    const completedToday = todaysTasks.filter((task) => task.status === "done").length;
+    const languages = app.state.subjects.filter((subject) => subject.category === "language");
+    const review = app.state.reviews[today];
+    const currentTasks = app.taskTab === "today" ? todaysTasks : candidateTasks;
+    const level = levelInfo();
+
+    viewRoot.innerHTML = `
+      <section class="stats-grid" aria-label="学习概览">
+        <article class="stat-card is-dark">
+          <div class="stat-label">${icon("target")} 今日完成</div>
+          <div class="stat-value">${completedToday}<small>/ ${todaysTasks.length} 项</small></div>
+          <div class="stat-meta">${todaysTasks.length ? "一次只推进眼前这一件" : "今天从一个小目标开始"}</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">${icon("notebook-pen")} 本周记录</div>
+          <div class="stat-value">${weeklyLogs().length}<small>条</small></div>
+          <div class="stat-meta">学习内容正在形成可回看的轨迹</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">${icon("circle-check")} 已掌握</div>
+          <div class="stat-value">${masterCount()}<small>个知识点</small></div>
+          <div class="stat-meta">任务完成与知识掌握分开记录</div>
+        </article>
+        <article class="stat-card is-lime">
+          <div class="stat-label">${icon("sparkles")} 成长值</div>
+          <div class="stat-value">${level.total}<small>XP</small></div>
+          <div class="stat-meta">Lv. ${level.level} · ${esc(level.name)}</div>
+        </article>
+      </section>
+
+      <section class="dashboard-grid">
+        <div class="dashboard-main">
+          <article class="panel task-panel">
+            <header class="panel-header">
+              <div>
+                <h2>把今天落到具体行动</h2>
+                <p>先选重要任务，完成时顺手留下学习记录。</p>
+              </div>
+              <div class="task-tabs" role="tablist" aria-label="任务状态">
+                <button class="task-tab${app.taskTab === "today" ? " is-active" : ""}" type="button" data-action="task-tab" data-tab="today" role="tab" aria-selected="${app.taskTab === "today"}">今日 ${todaysTasks.length}</button>
+                <button class="task-tab${app.taskTab === "inbox" ? " is-active" : ""}" type="button" data-action="task-tab" data-tab="inbox" role="tab" aria-selected="${app.taskTab === "inbox"}">待安排 ${candidateTasks.length}</button>
+              </div>
+            </header>
+            <div class="panel-body" style="padding-top:18px">
+              ${renderTaskList(currentTasks, app.taskTab === "today" ? "sun" : "list-todo")}
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>语言保底节奏</h2>
+                <p>英语和日语独立统计，精力充足时再推进进阶任务。</p>
+              </div>
+              <button class="text-button" type="button" data-nav="subjects">查看语言 <span data-icon="arrow-right"></span></button>
+            </header>
+            <div class="panel-body">
+              <div class="language-list">
+                ${languages.map(renderLanguageCard).join("")}
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <aside class="dashboard-side">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>学科进度</h2>
+                <p>按知识点状态计算，而非只数打卡次数。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <div class="progress-list">
+                ${app.state.subjects.map(progressItem).join("")}
+              </div>
+              <button class="button button-ghost button-small" type="button" data-nav="subjects" style="margin-top:18px">查看学科详情 ${icon("arrow-right")}</button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>即将到期</h2>
+                <p>课程、语言与项目放在同一条时间线上。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <div class="deadline-list">
+                ${deadlineRows() || `<p class="muted" style="font-size:.74rem;margin:0">最近没有截止事项。</p>`}
+              </div>
+            </div>
+          </article>
+
+          <article class="panel review-card">
+            <header class="panel-header">
+              <div>
+                <h2>今日复盘</h2>
+                <p>用一句话留下结果、卡点和明天最先做的一件事。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <textarea id="review-note" aria-label="今日复盘" placeholder="例如：完成了有机机理复习，但立体化学还容易混淆；明天先整理热力学公式。">${esc(review?.text || "")}</textarea>
+              <button class="button" type="button" data-action="save-review" style="margin-top:10px">${icon("save")} 保存复盘</button>
+              ${
+                review?.savedAt
+                  ? `<div class="review-saved">${icon("circle-check")} 已在 ${new Date(review.savedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })} 保存</div>`
+                  : ""
+              }
+            </div>
+          </article>
+        </aside>
+      </section>
+    `;
+  }
+
+  function renderSubjectCard(subject) {
+    const percent = subjectProgress(subject);
+    const openTasks = openTasksFor("subject", subject.id);
+    const examDays = subject.examDate
+      ? Math.max(0, Math.ceil((dateFromKey(subject.examDate) - new Date()) / 86400000))
+      : null;
+    return `
+      <article class="subject-card" data-route="subject" data-id="${esc(subject.id)}" tabindex="0" role="button" aria-label="打开${esc(subject.name)}" style="--subject-color:${esc(subject.color)};--subject-soft:${esc(subject.soft)}">
+        <div class="subject-card-top">
+          <div>
+            <span class="subject-kicker">${subject.category === "language" ? "Language" : "Course"}</span>
+            <h3>${esc(subject.name)}</h3>
+          </div>
+          <span class="subject-icon">${icon(subject.icon)}</span>
+        </div>
+        <p class="subject-description">${esc(subject.description)}</p>
+        <div class="subject-progress">
+          <div class="progress-label">
+            <span>${subject.category === "language" ? "能力点进度" : "知识掌握进度"}</span>
+            <strong>${percent}%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="${esc(subject.name)}进度" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width:${percent}%;--progress-color:${esc(subject.color)}"></div>
+          </div>
+        </div>
+        <div class="subject-footer">
+          <span><strong>${subject.knowledgePoints.length}</strong> 个能力点</span>
+          <span>${examDays === null ? `<strong>${openTasks.length}</strong> 项待办` : `距考试 <strong>${examDays}</strong> 天`}</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderSubjects() {
+    const filtered = app.state.subjects.filter((subject) => {
+      if (app.subjectFilter === "all") return true;
+      return subject.category === app.subjectFilter;
+    });
+    viewRoot.innerHTML = `
+      <div class="page-intro">
+        <p>五门课程单独记录知识掌握；英语和日语作为两个独立能力板块，可以随考试阶段调整任务密度。</p>
+        <button class="button button-primary" type="button" data-action="new-task">${icon("plus")} 新建学习任务</button>
+      </div>
+      <div class="filter-row" aria-label="学科筛选">
+        <button class="filter-button${app.subjectFilter === "all" ? " is-active" : ""}" type="button" data-action="subject-filter" data-filter="all">全部</button>
+        <button class="filter-button${app.subjectFilter === "course" ? " is-active" : ""}" type="button" data-action="subject-filter" data-filter="course">课程</button>
+        <button class="filter-button${app.subjectFilter === "language" ? " is-active" : ""}" type="button" data-action="subject-filter" data-filter="language">语言</button>
+      </div>
+      <section class="subjects-grid">
+        ${filtered.map(renderSubjectCard).join("")}
+      </section>
+    `;
+  }
+
+  function knowledgeRow(subject, point) {
+    return `
+      <div class="knowledge-row">
+        <div class="knowledge-copy">
+          <strong>${esc(point.title)}</strong>
+          <span>${esc(point.chapter || "未分组")}</span>
+        </div>
+        <select class="status-select" data-action="update-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="${esc(point.title)}状态">
+          ${Object.entries(STATUS_META)
+            .map(
+              ([value, meta]) =>
+                `<option value="${value}" ${point.status === value ? "selected" : ""}>${meta.label}</option>`
+            )
+            .join("")}
+        </select>
+        <button class="mini-icon-button" type="button" data-action="delete-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="删除知识点">${icon("trash-2")}</button>
+      </div>
+    `;
+  }
+
+  function renderSubjectDetail(subject) {
+    const percent = subjectProgress(subject);
+    const tasks = app.state.tasks
+      .filter((task) => task.ownerType === "subject" && task.ownerId === subject.id)
+      .sort((a, b) => {
+        if (a.status === "done" && b.status !== "done") return 1;
+        if (a.status !== "done" && b.status === "done") return -1;
+        return String(a.dueDate).localeCompare(String(b.dueDate));
+      });
+    const openTasks = tasks.filter((task) => task.status !== "done");
+    const completed = tasks.filter((task) => task.status === "done").length;
+    const logs = logsFor("subject", subject.id);
+    const examDays = subject.examDate
+      ? Math.max(0, Math.ceil((dateFromKey(subject.examDate) - new Date()) / 86400000))
+      : null;
+    const circumference = 339.29;
+    const offset = circumference - (percent / 100) * circumference;
+
+    viewRoot.innerHTML = `
+      <button class="back-button" type="button" data-nav="subjects">${icon("chevron-left")} 返回学科</button>
+      <section class="detail-hero">
+        <div class="detail-hero-copy">
+          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">${subject.category === "language" ? "Language" : "Course"}</span>
+          <h2>${esc(subject.name)}</h2>
+          <p>${esc(subject.description)}</p>
+          <span class="subject-chip on-dark" style="--subject-color:${esc(subject.color)}">${esc(subject.subtitle)}</span>
+        </div>
+        <div class="hero-progress" aria-label="知识进度 ${percent}%">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="ring-value" cx="60" cy="60" r="54" style="stroke-dashoffset:${offset}"></circle>
+          </svg>
+          <strong>${percent}%</strong>
+          <span>${subject.category === "language" ? "能力点进度" : "知识掌握"}</span>
+        </div>
+      </section>
+
+      <div class="detail-grid">
+        <div style="display:grid;gap:16px">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>知识点与能力点</h2>
+                <p>完成任务只代表做过，状态需要你来判断。</p>
+              </div>
+              <button class="button button-soft button-small" type="button" data-action="add-kp" data-id="${esc(subject.id)}">${icon("plus")} 添加</button>
+            </header>
+            <div class="panel-body">
+              ${
+                subject.knowledgePoints.length
+                  ? `<div class="knowledge-list">${subject.knowledgePoints.map((point) => knowledgeRow(subject, point)).join("")}</div>`
+                  : emptyState("book-open", "还没有知识点", "从当前正在学的章节开始，一次添加一个。")
+              }
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>相关任务</h2>
+                <p>${openTasks.length} 项待办 · ${completed} 项已完成</p>
+              </div>
+              <button class="button button-small" type="button" data-action="new-task" data-owner="subject:${esc(subject.id)}">${icon("plus")} 新任务</button>
+            </header>
+            <div class="panel-body" style="padding-top:18px">
+              ${renderTaskList(tasks, "list-todo")}
+            </div>
+          </article>
+        </div>
+
+        <aside style="display:grid;gap:16px">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>学习状态</h2>
+                <p>不与别人比较，只确认自己的节奏。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <div class="detail-stats">
+                <div class="detail-stat"><span>知识点</span><strong>${subject.knowledgePoints.length}</strong></div>
+                <div class="detail-stat"><span>已掌握</span><strong>${subject.knowledgePoints.filter((point) => point.status === "mastered").length}</strong></div>
+                <div class="detail-stat"><span>学习记录</span><strong>${logs.length}</strong></div>
+                ${
+                  examDays === null
+                    ? ""
+                    : `<div class="detail-stat"><span>距考试</span><strong>${examDays} 天</strong></div>`
+                }
+              </div>
+              ${
+                subject.category === "language"
+                  ? `<div class="language-routine">
+                      <p class="eyebrow" style="margin:18px 0 0">每日保底</p>
+                      ${subject.routines
+                        .map(
+                          (routine) =>
+                            `<div class="routine-pill"><span>${esc(routine.title)}</span><span>${esc(routine.meta)}</span></div>`
+                        )
+                        .join("")}
+                      <button class="button button-soft button-small" type="button" data-action="new-task" data-owner="subject:${esc(subject.id)}" style="margin-top:4px">${icon("plus")} 添加进阶任务</button>
+                    </div>`
+                  : ""
+              }
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>最近记录</h2>
+                <p>回看学过什么，而不只是完成了多少。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              ${
+                logs.length
+                  ? `<div class="worklog-list">${logs
+                      .slice(0, 3)
+                      .map(
+                        (log) => `
+                          <div class="worklog-row">
+                            <div class="worklog-date">${esc(formatShortDate(log.createdAt.slice(0, 10)))}</div>
+                            <div class="worklog-copy">
+                              <p>${esc(log.summary)}</p>
+                              <span>${esc(log.title)}</span>
+                            </div>
+                          </div>
+                        `
+                      )
+                      .join("")}</div>`
+                  : `<p class="muted" style="font-size:.74rem;margin:0">完成任务后，学习记录会出现在这里。</p>`
+              }
+            </div>
+          </article>
+        </aside>
+      </div>
+    `;
+  }
+
+  function projectNextTask(project) {
+    return openTasksFor("project", project.id)[0] || null;
+  }
+
+  function renderProjectCard(project) {
+    const tasks = app.state.tasks.filter(
+      (task) => task.ownerType === "project" && task.ownerId === project.id
+    );
+    const openTask = projectNextTask(project);
+    const logCount = logsFor("project", project.id).length;
+    const fileCount = fileMetadataForOwner("project", project.id).length;
+    return `
+      <article class="project-card${project.featured ? " is-featured" : ""}" data-route="project" data-id="${esc(project.id)}" tabindex="0" role="button" aria-label="打开${esc(project.name)}">
+        <div class="project-card-top">
+          <div>
+            <span class="project-kicker">Project</span>
+            <h3>${esc(project.name)}</h3>
+          </div>
+          <span class="project-icon">${icon(project.icon)}</span>
+        </div>
+        <p class="project-description">${esc(project.description)}</p>
+        <div style="position:relative;z-index:1;margin-top:18px">
+          <div class="progress-label">
+            <span>下一项行动</span>
+            <strong>${tasks.filter((task) => task.status !== "done").length} 项未完成</strong>
+          </div>
+          <p style="margin:0;font-size:.78rem">${esc(openTask?.title || "当前没有待办，先补一条下一步。")}</p>
+        </div>
+        <div class="project-footer">
+          <span><strong>${logCount}</strong> 条工作记录</span>
+          <span><strong>${fileCount}</strong> 个文件</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderProjects() {
+    viewRoot.innerHTML = `
+      <div class="page-intro">
+        <p>项目不按课程节奏打卡，而是用工作记录、下一步行动和文件推进。里程碑会在后续版本加入。</p>
+        <button class="button button-primary" type="button" data-action="new-task">${icon("plus")} 新建项目待办</button>
+      </div>
+      <section class="projects-grid">
+        ${app.state.projects.map(renderProjectCard).join("")}
+      </section>
+    `;
+  }
+
+  function renderWorklogs(logs, limit = 8) {
+    if (!logs.length) {
+      return `<p class="muted" style="font-size:.74rem;margin:0">还没有工作记录。完成一次讨论或推进后，把结果留在这里。</p>`;
+    }
+    return `
+      <div class="worklog-list">
+        ${logs
+          .slice(0, limit)
+          .map(
+            (log) => `
+              <div class="worklog-row">
+                <div class="worklog-date">${esc(formatShortDate(log.createdAt.slice(0, 10)))}</div>
+                <div class="worklog-copy">
+                  <p>${esc(log.summary)}</p>
+                  <span>${esc(log.title)}</span>
+                </div>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderFileList(files, options = {}) {
+    if (!files.length) {
+      return `<p class="muted" style="font-size:.72rem;margin:0">还没有附件。支持 PDF、Office、文本和图片，单文件不超过 50 MB。</p>`;
+    }
+    return `
+      <div class="file-list">
+        ${files
+          .map((file) => {
+            const extension = file.name.split(".").pop()?.toUpperCase() || "FILE";
+            return `
+              <div class="file-row">
+                <span class="file-icon">${icon("file-text")}</span>
+                <div class="file-copy">
+                  <strong>${esc(file.name)}</strong>
+                  <span>${esc(extension)} · ${esc(formatBytes(file.size))} · ${esc(formatShortDate(file.createdAt.slice(0, 10)))}</span>
+                </div>
+                <div class="file-actions">
+                  <button class="mini-icon-button" type="button" data-action="download-file" data-id="${esc(file.id)}" aria-label="下载 ${esc(file.name)}">${icon("download")}</button>
+                  ${
+                    options.deletable === false
+                      ? ""
+                      : `<button class="mini-icon-button" type="button" data-action="delete-file" data-id="${esc(file.id)}" aria-label="删除 ${esc(file.name)}">${icon("trash-2")}</button>`
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderProjectDetail(project) {
+    const tasks = app.state.tasks
+      .filter((task) => task.ownerType === "project" && task.ownerId === project.id)
+      .sort((a, b) => {
+        if (a.status === "done" && b.status !== "done") return 1;
+        if (a.status !== "done" && b.status === "done") return -1;
+        return String(a.dueDate).localeCompare(String(b.dueDate));
+      });
+    const logs = logsFor("project", project.id);
+    const files = fileMetadataForOwner("project", project.id);
+    const percent = taskCompletionProgress(tasks);
+    const circumference = 339.29;
+    const offset = circumference - (percent / 100) * circumference;
+
+    viewRoot.innerHTML = `
+      <button class="back-button" type="button" data-nav="projects">${icon("chevron-left")} 返回项目</button>
+      <section class="detail-hero" style="background:${esc(project.color)}">
+        <div class="detail-hero-copy">
+          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Project</span>
+          <h2>${esc(project.name)}</h2>
+          <p>${esc(project.description)}</p>
+          <span class="subject-chip on-dark">${esc(project.subtitle)}</span>
+        </div>
+        <div class="hero-progress" aria-label="任务完成进度 ${percent}%">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="ring-value" cx="60" cy="60" r="54" style="stroke-dashoffset:${offset}"></circle>
+          </svg>
+          <strong>${percent}%</strong>
+          <span>任务完成</span>
+        </div>
+      </section>
+
+      <div class="detail-grid">
+        <div style="display:grid;gap:16px">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>工作记录</h2>
+                <p>记录今天推进了什么，并在同一次输入里安排下一步。</p>
+              </div>
+              <button class="button button-primary button-small" type="button" data-action="add-project-log" data-id="${esc(project.id)}">${icon("pen-line")} 写记录</button>
+            </header>
+            <div class="panel-body">
+              ${renderWorklogs(logs)}
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>项目待办</h2>
+                <p>把讨论结论变成具体行动。</p>
+              </div>
+              <button class="button button-small" type="button" data-action="new-task" data-owner="project:${esc(project.id)}">${icon("plus")} 新待办</button>
+            </header>
+            <div class="panel-body" style="padding-top:18px">
+              ${renderTaskList(tasks, "list-todo")}
+            </div>
+          </article>
+        </div>
+
+        <aside style="display:grid;gap:16px">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>项目文件</h2>
+                <p>${files.length} 个文件，真实资料仅保存在本机。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              ${renderFileList(files)}
+              <button class="button button-soft button-small" type="button" data-action="upload-project-file" data-id="${esc(project.id)}" style="margin-top:12px">${icon("upload")} 上传文件</button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>项目状态</h2>
+                <p>从行动和输出中读取进展。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <div class="detail-stats">
+                <div class="detail-stat"><span>已完成任务</span><strong>${tasks.filter((task) => task.status === "done").length}</strong></div>
+                <div class="detail-stat"><span>工作记录</span><strong>${logs.length}</strong></div>
+                <div class="detail-stat"><span>附件</span><strong>${files.length}</strong></div>
+              </div>
+            </div>
+          </article>
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderRecordCard(log) {
+    const date = new Date(log.createdAt);
+    const files = filesForIds(log.fileIds);
+    const owner = taskOwner(log);
+    return `
+      <article class="record-card" data-record-card data-search="${esc(`${log.title} ${log.summary} ${owner?.name || ""}`.toLowerCase())}">
+        <div class="record-date-block">
+          <strong>${String(date.getDate()).padStart(2, "0")}</strong>
+          <span>${date.getMonth() + 1}月 · ${new Intl.DateTimeFormat("zh-CN", { weekday: "short" }).format(date)}</span>
+        </div>
+        <div class="record-main">
+          <div class="record-head">
+            <div>
+              <h3>${esc(log.title)}</h3>
+              <span class="subject-chip" style="--subject-color:${esc(owner?.color || "#254b3d")};background:${esc(owner?.soft || "#dce8dc")}">${esc(owner?.name || "未分类")}</span>
+            </div>
+            <span class="tiny-badge success">+${log.xp || 20} XP</span>
+          </div>
+          <p class="record-summary">${esc(log.summary)}</p>
+          <div class="record-foot">
+            <span>${new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit" }).format(date)}</span>
+            ${files.length ? `<span>· ${files.length} 个附件</span>` : ""}
+          </div>
+          ${files.length ? `<div style="margin-top:12px">${renderFileList(files, { deletable: false })}</div>` : ""}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderRecords() {
+    const logs = [...app.state.logs].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+    const filtered = logs.filter((log) => {
+      const ownerMatches =
+        app.recordFilter === "all" ||
+        (app.recordFilter === "course" &&
+          log.ownerType === "subject" &&
+          subjectById(log.ownerId)?.category === "course") ||
+        (app.recordFilter === "language" &&
+          log.ownerType === "subject" &&
+          subjectById(log.ownerId)?.category === "language") ||
+        (app.recordFilter === "project" && log.ownerType === "project");
+      const query = app.recordQuery.trim().toLowerCase();
+      const queryMatches =
+        !query ||
+        `${log.title} ${log.summary} ${taskOwner(log)?.name || ""}`.toLowerCase().includes(query);
+      return ownerMatches && queryMatches;
+    });
+
+    viewRoot.innerHTML = `
+      <div class="page-intro">
+        <p>每一次打卡都会沉成一条可搜索、可回看、可附带文件的学习记录。</p>
+        <div class="search-box">
+          ${icon("search")}
+          <input id="record-search" type="search" value="${esc(app.recordQuery)}" placeholder="搜索任务、总结或学科" aria-label="搜索学习记录" />
+        </div>
+      </div>
+      <div class="filter-row" aria-label="记录筛选">
+        <button class="filter-button${app.recordFilter === "all" ? " is-active" : ""}" type="button" data-action="record-filter" data-filter="all">全部</button>
+        <button class="filter-button${app.recordFilter === "course" ? " is-active" : ""}" type="button" data-action="record-filter" data-filter="course">课程</button>
+        <button class="filter-button${app.recordFilter === "language" ? " is-active" : ""}" type="button" data-action="record-filter" data-filter="language">语言</button>
+        <button class="filter-button${app.recordFilter === "project" ? " is-active" : ""}" type="button" data-action="record-filter" data-filter="project">项目</button>
+      </div>
+      <section class="record-list">
+        ${
+          filtered.length
+            ? filtered.map(renderRecordCard).join("")
+            : emptyState(
+                "notebook-pen",
+                app.recordQuery ? "没有匹配的记录" : "还没有学习记录",
+                app.recordQuery ? "换一个关键词试试。" : "完成任务或写一条项目记录后，素材会在这里出现。"
+              )
+        }
+      </section>
+    `;
+  }
+
+  function renderAchievement(earned, iconName, title, copy) {
+    return `
+      <div class="achievement${earned ? " is-earned" : ""}">
+        <span class="achievement-mark">${icon(iconName)}</span>
+        <div>
+          <strong>${esc(title)}</strong>
+          <span>${esc(copy)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGrowth() {
+    const level = levelInfo();
+    const completed = doneTaskCount();
+    const logs = app.state.logs.length;
+    const mastered = masterCount();
+    const fileCount = app.state.attachments.length;
+    const plantHeight = Math.min(205, 104 + level.level * 22);
+    const recentLogs = [...app.state.logs]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 4);
+
+    viewRoot.innerHTML = `
+      <section class="growth-hero">
+        <div class="growth-copy">
+          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Progress, without punishment</span>
+          <h2>${esc(level.name)}</h2>
+          <p>不是断签倒计时，而是你真正留下的任务、记录和知识变化。错过一天不会清空已经长出的枝叶。</p>
+          <div class="xp-row">
+            <div class="xp-badge">Lv.${level.level}</div>
+            <div class="xp-copy">
+              <strong><span>累计 ${level.total} XP</span><span>${level.current} / ${level.next}</span></strong>
+              <div class="xp-track" role="progressbar" aria-label="等级经验" aria-valuenow="${level.percent}" aria-valuemin="0" aria-valuemax="100">
+                <div class="xp-fill" style="width:${level.percent}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="garden-stage" aria-label="成长植物等级 ${level.level}">
+          <div class="garden-ground"></div>
+          <div class="plant" style="--plant-height:${plantHeight}px">
+            <div class="plant-stem"></div>
+            <span class="leaf leaf-one"></span>
+            <span class="leaf leaf-two"></span>
+            <span class="leaf leaf-three"></span>
+            <span class="plant-flower"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="growth-stats">
+        <article class="stat-card"><div class="stat-label">${icon("circle-check")} 已完成任务</div><div class="stat-value">${completed}<small>项</small></div><div class="stat-meta">每一次行动都留下了日期</div></article>
+        <article class="stat-card"><div class="stat-label">${icon("notebook-pen")} 学习记录</div><div class="stat-value">${logs}<small>条</small></div><div class="stat-meta">包含总结和附件关联</div></article>
+        <article class="stat-card"><div class="stat-label">${icon("book-open")} 已掌握</div><div class="stat-value">${mastered}<small>个</small></div><div class="stat-meta">由你主动标记的知识状态</div></article>
+      </section>
+
+      <div class="dashboard-grid" style="margin-top:16px">
+        <div class="dashboard-main">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>成长里程碑</h2>
+                <p>用累计成果反馈，而不是用失连续惩罚。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              <div class="achievement-grid">
+                ${renderAchievement(logs > 0, "leaf", "第一片叶子", "写下第一条学习记录")}
+                ${renderAchievement(completed >= 5, "circle-check", "行动成串", "完成 5 项任务")}
+                ${renderAchievement(logs >= 10, "notebook-pen", "学习有迹", "累计 10 条记录")}
+                ${renderAchievement(mastered >= 5, "award", "知识开花", "掌握 5 个知识点")}
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>最近积累</h2>
+                <p>成长来自真实发生的学习，而不是空泛分数。</p>
+              </div>
+            </header>
+            <div class="panel-body">
+              ${renderWorklogs(recentLogs, 4)}
+            </div>
+          </article>
+        </div>
+        <aside class="dashboard-side">
+          <article class="panel">
+            <header class="panel-header"><div><h2>资料沉淀</h2><p>附件统一保存在本机，并随备份导出。</p></div></header>
+            <div class="panel-body">
+              <div class="detail-stats">
+                <div class="detail-stat"><span>文件总数</span><strong>${fileCount}</strong></div>
+                <div class="detail-stat"><span>涉及项目</span><strong>${new Set(app.state.attachments.filter((file) => file.ownerType === "project").map((file) => file.ownerId)).size}</strong></div>
+              </div>
+              <button class="button button-soft button-small" type="button" data-action="open-settings" style="margin-top:14px">${icon("database-backup")} 备份与恢复</button>
+            </div>
+          </article>
+        </aside>
+      </div>
+    `;
+  }
+
+  let fileDbPromise = null;
+
+  function openFileDb() {
+    if (!("indexedDB" in window)) {
+      return Promise.reject(new Error("IndexedDB unavailable"));
+    }
+    if (fileDbPromise) return fileDbPromise;
+    fileDbPromise = new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        fileDbPromise = null;
+        reject(new Error("File database timeout"));
+      }, 2500);
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE, { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => {
+        window.clearTimeout(timeout);
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        window.clearTimeout(timeout);
+        fileDbPromise = null;
+        reject(request.error || new Error("File database error"));
+      };
+    });
+    return fileDbPromise;
+  }
+
+  async function putFileBlob(id, blob) {
+    app.memoryFiles.set(id, blob);
+    try {
+      const db = await openFileDb();
+      const operation = new Promise((resolve, reject) => {
+        const transaction = db.transaction(DB_STORE, "readwrite");
+        transaction.objectStore(DB_STORE).put({ id, blob });
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+      await Promise.race([
+        operation,
+        new Promise((resolve) => window.setTimeout(resolve, 4000))
+      ]);
+    } catch (error) {
+      console.warn("Using in-memory file fallback", error);
+    }
+  }
+
+  async function getFileBlob(id) {
+    try {
+      const db = await openFileDb();
+      const result = await new Promise((resolve, reject) => {
+        const transaction = db.transaction(DB_STORE, "readonly");
+        const request = transaction.objectStore(DB_STORE).get(id);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      if (result?.blob) return result.blob;
+    } catch (error) {
+      console.warn("Reading from in-memory file fallback", error);
+    }
+    return app.memoryFiles.get(id) || null;
+  }
+
+  async function deleteFileBlob(id) {
+    app.memoryFiles.delete(id);
+    try {
+      const db = await openFileDb();
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(DB_STORE, "readwrite");
+        transaction.objectStore(DB_STORE).delete(id);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } catch (error) {
+      console.warn("Could not delete persisted file", error);
+    }
+  }
+
+  async function clearFileStore() {
+    app.memoryFiles.clear();
+    try {
+      const db = await openFileDb();
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(DB_STORE, "readwrite");
+        transaction.objectStore(DB_STORE).clear();
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } catch (error) {
+      console.warn("Could not clear persisted files", error);
+    }
+  }
+
+  function extensionOf(name) {
+    const parts = String(name).split(".");
+    return parts.length > 1 ? parts.pop().toLowerCase() : "";
+  }
+
+  async function addAttachments(fileList, ownerType, ownerId) {
+    const files = Array.from(fileList || []);
+    const accepted = [];
+    for (const file of files) {
+      const extension = extensionOf(file.name);
+      if (!ALLOWED_EXTENSIONS.has(extension)) {
+        showToast(`已跳过不支持的文件：${file.name}`, "error");
+        continue;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        showToast(`已跳过超过 50 MB 的文件：${file.name}`, "error");
+        continue;
+      }
+      const id = uid("file");
+      const metadata = {
+        id,
+        name: file.name,
+        size: file.size,
+        mime: file.type || "application/octet-stream",
+        ownerType,
+        ownerId,
+        createdAt: new Date().toISOString()
+      };
+      const fileBuffer = await file.arrayBuffer();
+      await putFileBlob(id, new Blob([fileBuffer], { type: file.type || "application/octet-stream" }));
+      app.state.attachments.push(metadata);
+      accepted.push(metadata);
+    }
+    return accepted;
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function dataUrlToBlob(dataUrl) {
+    const response = await fetch(dataUrl);
+    return response.blob();
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openModal({ eyebrow = "", title, body }) {
+    modalEyebrow.textContent = eyebrow;
+    modalTitle.textContent = title;
+    modalBody.innerHTML = body;
+    modalLayer.classList.add("is-open");
+    modalLayer.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    window.setTimeout(() => {
+      const focusTarget = modalBody.querySelector(
+        "input:not([type=hidden]), textarea, select, button"
+      );
+      focusTarget?.focus();
+    }, 30);
+  }
+
+  function closeModal() {
+    modalLayer.classList.remove("is-open");
+    modalLayer.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    window.setTimeout(() => {
+      if (!modalLayer.classList.contains("is-open")) modalBody.innerHTML = "";
+    }, 190);
+    app.activeModal = null;
+  }
+
+  function showToast(message, type = "success") {
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    if (type === "error") {
+      toast.style.background = "var(--danger)";
+    }
+    toast.innerHTML = `${icon(type === "error" ? "x" : "circle-check")}<span>${esc(message)}</span>`;
+    toastRegion.appendChild(toast);
+    window.setTimeout(() => {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateY(8px)";
+      toast.style.transition = "opacity 180ms ease, transform 180ms ease";
+      window.setTimeout(() => toast.remove(), 200);
+    }, 3400);
+  }
+
+  function ownerOptions(selectedValue = "") {
+    const courseOptions = app.state.subjects
+      .filter((subject) => subject.category === "course")
+      .map(
+        (subject) =>
+          `<option value="subject:${esc(subject.id)}" ${selectedValue === `subject:${subject.id}` ? "selected" : ""}>${esc(subject.name)}</option>`
+      )
+      .join("");
+    const languageOptions = app.state.subjects
+      .filter((subject) => subject.category === "language")
+      .map(
+        (subject) =>
+          `<option value="subject:${esc(subject.id)}" ${selectedValue === `subject:${subject.id}` ? "selected" : ""}>${esc(subject.name)}</option>`
+      )
+      .join("");
+    const projectOptions = app.state.projects
+      .map(
+        (project) =>
+          `<option value="project:${esc(project.id)}" ${selectedValue === `project:${project.id}` ? "selected" : ""}>${esc(project.name)}</option>`
+      )
+      .join("");
+    return `
+      <optgroup label="课程">${courseOptions}</optgroup>
+      <optgroup label="语言">${languageOptions}</optgroup>
+      <optgroup label="项目">${projectOptions}</optgroup>
+    `;
+  }
+
+  function openNewTaskModal(owner = "subject:organic") {
+    const validOwner = ownerOptions(owner).includes(`value="${owner}"`) ? owner : "subject:organic";
+    openModal({
+      eyebrow: "Plan",
+      title: "新建学习任务",
+      body: `
+        <form data-form="new-task">
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>任务内容</span>
+              <input name="title" type="text" required maxlength="120" placeholder="例如：整理第 3 章假设检验错题" autocomplete="off" />
+            </label>
+            <label class="form-field">
+              <span>所属板块</span>
+              <select name="owner" required>${ownerOptions(validOwner)}</select>
+            </label>
+            <label class="form-field">
+              <span>截止日期</span>
+              <input name="dueDate" type="date" required value="${dateWithOffset(1)}" />
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">新任务会先进入“待安排”。每天早上挑选真正适合当天推进的任务。</p>
+          <div class="form-actions">
+            <span class="form-note">任务完成后再决定知识点的掌握状态。</span>
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("plus")} 创建任务</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openCompletionModal(taskId) {
+    const task = app.state.tasks.find((item) => item.id === taskId);
+    if (!task || task.status === "done") return;
+    const subject = task.ownerType === "subject" ? subjectById(task.ownerId) : null;
+    const owner = taskOwner(task);
+    const kpSection = subject?.knowledgePoints.length
+      ? `
+        <div class="form-grid" style="margin-top:14px">
+          <label class="form-field">
+            <span>关联知识点</span>
+            <select name="kpId">
+              <option value="">不更新知识点</option>
+              ${subject.knowledgePoints
+                .map(
+                  (point) =>
+                    `<option value="${esc(point.id)}">${esc(point.chapter)} · ${esc(point.title)}</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+          <label class="form-field">
+            <span>更新后的状态</span>
+            <select name="kpStatus">
+              ${Object.entries(STATUS_META)
+                .map(
+                  ([value, meta]) =>
+                    `<option value="${value}" ${value === "learning" ? "selected" : ""}>${meta.label}</option>`
+                )
+                .join("")}
+            </select>
+          </label>
+        </div>
+      `
+      : "";
+
+    openModal({
+      eyebrow: "Check in",
+      title: "完成这次学习",
+      body: `
+        <form data-form="complete-task">
+          <input type="hidden" name="taskId" value="${esc(task.id)}" />
+          <div class="completion-task">
+            <span class="completion-task-mark">${icon("circle-check")}</span>
+            <div>
+              <strong>${esc(task.title)}</strong>
+              <span>${esc(owner?.name || "未分类")} · 截止 ${esc(formatDate(task.dueDate))}</span>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>留下一句学习记录</span>
+              <textarea name="summary" placeholder="今天具体完成了什么？哪个地方还需要再看？" maxlength="500"></textarea>
+            </label>
+          </div>
+          ${kpSection}
+          <div class="form-grid" style="margin-top:14px">
+            <label class="form-field">
+              <span>下一步任务（可选）</span>
+              <input name="nextTitle" type="text" maxlength="120" placeholder="例如：重做错题 4–6" autocomplete="off" />
+            </label>
+            <label class="form-field">
+              <span>下一步截止日期</span>
+              <input name="nextDue" type="date" value="${dateWithOffset(2)}" />
+            </label>
+            <label class="form-field full">
+              <span>添加附件（可选）</span>
+              <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+              <small class="field-hint">支持 PDF、Office、文本和图片；单个文件不超过 50 MB。</small>
+            </label>
+          </div>
+          <div class="form-actions">
+            <span class="form-note">完成将获得 +20 XP，记录会立即进入学习档案。</span>
+            <button class="button" type="button" data-action="close-modal">稍后再做</button>
+            <button class="button button-primary" type="submit">${icon("check")} 完成并记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openAddKpModal(subjectId) {
+    const subject = subjectById(subjectId);
+    if (!subject) return;
+    const chapters = [...new Set(subject.knowledgePoints.map((point) => point.chapter))];
+    openModal({
+      eyebrow: subject.name,
+      title: "添加知识点",
+      body: `
+        <form data-form="add-kp">
+          <input type="hidden" name="subjectId" value="${esc(subject.id)}" />
+          <div class="form-grid">
+            <label class="form-field">
+              <span>章节或能力板块</span>
+              <input name="chapter" type="text" list="chapter-list" required maxlength="60" placeholder="例如：第 9 章" autocomplete="off" />
+              <datalist id="chapter-list">
+                ${chapters.map((chapter) => `<option value="${esc(chapter)}"></option>`).join("")}
+              </datalist>
+            </label>
+            <label class="form-field">
+              <span>初始状态</span>
+              <select name="status">
+                ${Object.entries(STATUS_META)
+                  .map(
+                    ([value, meta]) =>
+                      `<option value="${value}" ${value === "learning" ? "selected" : ""}>${meta.label}</option>`
+                  )
+                  .join("")}
+              </select>
+            </label>
+            <label class="form-field full">
+              <span>知识点名称</span>
+              <input name="title" type="text" required maxlength="100" placeholder="例如：羰基亲核加成" autocomplete="off" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("plus")} 添加</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openProjectLogModal(projectId) {
+    const project = projectById(projectId);
+    if (!project) return;
+    openModal({
+      eyebrow: project.name,
+      title: "写一条项目记录",
+      body: `
+        <form data-form="project-log">
+          <input type="hidden" name="projectId" value="${esc(project.id)}" />
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>今天推进了什么？</span>
+              <textarea name="summary" required maxlength="600" placeholder="记录讨论结论、完成内容、需要继续确认的问题……"></textarea>
+            </label>
+            <label class="form-field">
+              <span>下一步任务（可选）</span>
+              <input name="nextTitle" type="text" maxlength="120" placeholder="例如：补齐竞品价格表" autocomplete="off" />
+            </label>
+            <label class="form-field">
+              <span>下一步截止日期</span>
+              <input name="nextDue" type="date" value="${dateWithOffset(2)}" />
+            </label>
+            <label class="form-field full">
+              <span>项目附件（可选）</span>
+              <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <span class="form-note">记录获得 +15 XP；附件只在本地保存。</span>
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openUploadModal(ownerType, ownerId) {
+    openModal({
+      eyebrow: ownerTypeLabel(ownerType),
+      title: `上传到「${ownerLabel(ownerType, ownerId)}」`,
+      body: `
+        <form data-form="upload-files">
+          <input type="hidden" name="ownerType" value="${esc(ownerType)}" />
+          <input type="hidden" name="ownerId" value="${esc(ownerId)}" />
+          <label class="form-field">
+            <span>选择文件</span>
+            <input name="files" type="file" required multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+            <small class="field-hint">支持 PDF、Word、PowerPoint、Excel、Markdown、TXT、JPG 和 PNG。单个文件最大 50 MB。</small>
+          </label>
+          <div class="form-actions">
+            <span class="form-note">文件保存在浏览器本地存储中，并会随“备份与恢复”导出。</span>
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("upload")} 上传</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openTaskFilesModal(taskId) {
+    const task = app.state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    const files = fileMetadataForOwner("task", task.id);
+    openModal({
+      eyebrow: taskOwner(task)?.name || "任务",
+      title: "任务附件",
+      body: `
+        <div class="completion-task">
+          <span class="completion-task-mark">${icon("paperclip")}</span>
+          <div>
+            <strong>${esc(task.title)}</strong>
+            <span>${files.length} 个附件 · ${esc(relativeDate(task.dueDate))}</span>
+          </div>
+        </div>
+        ${renderFileList(files)}
+        <form data-form="upload-files" style="margin-top:16px">
+          <input type="hidden" name="ownerType" value="task" />
+          <input type="hidden" name="ownerId" value="${esc(task.id)}" />
+          <label class="form-field">
+            <span>追加文件</span>
+            <input name="files" type="file" required multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+          </label>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">关闭</button>
+            <button class="button button-primary" type="submit">${icon("upload")} 上传附件</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openSettingsModal() {
+    const fileCount = app.state.attachments.length;
+    const fileSize = app.state.attachments.reduce((sum, file) => sum + file.size, 0);
+    openModal({
+      eyebrow: "Local-first",
+      title: "备份与设置",
+      body: `
+        <div class="settings-grid">
+          <section class="settings-card">
+            <h3>完整备份</h3>
+            <p>导出任务、知识点、学习记录和附件。备份文件可能较大，请保存在安全的位置。</p>
+            <div class="settings-actions">
+              <button class="button button-primary button-small" type="button" data-action="export-backup">${icon("download")} 导出备份</button>
+            </div>
+          </section>
+          <section class="settings-card">
+            <h3>从备份恢复</h3>
+            <p>导入会替换当前全部本地数据。导入前建议先导出一次当前备份。</p>
+            <div class="settings-actions">
+              <button class="button button-small" type="button" data-action="choose-import">${icon("upload")} 选择备份文件</button>
+              <input id="backup-import" class="hidden" type="file" accept=".xueji-backup,.json,application/json" />
+            </div>
+          </section>
+          <section class="settings-card">
+            <h3>本地存储状态</h3>
+            <p>当前有 ${fileCount} 个附件，共 ${formatBytes(fileSize)}。真实学习资料不会进入公开 GitHub。</p>
+            <div class="settings-actions">
+              <span class="tiny-badge success">${icon("circle-check")} 本地模式</span>
+            </div>
+          </section>
+          <section class="settings-card">
+            <h3>重置为演示数据</h3>
+            <p>会删除当前任务、记录、知识点与附件，并恢复默认演示内容。此操作需要再次确认。</p>
+            <div class="settings-actions">
+              <button class="button button-danger button-small" type="button" data-action="reset-demo">${icon("rotate-ccw")} 重置演示数据</button>
+            </div>
+          </section>
+        </div>
+      `
+    });
+  }
+
+  async function exportBackup() {
+    showToast("正在整理数据与附件，请稍候。");
+    const files = [];
+    for (const metadata of app.state.attachments) {
+      const blob = await getFileBlob(metadata.id);
+      if (!blob) continue;
+      files.push({
+        metadata,
+        dataUrl: await blobToDataUrl(blob)
+      });
+    }
+    const backup = {
+      format: "xueji-study-trace-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state: app.state,
+      files
+    };
+    const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
+    triggerDownload(blob, `xueji-backup-${localDateKey()}.xueji-backup`);
+    showToast("备份已导出。");
+  }
+
+  async function importBackup(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const backup = JSON.parse(text);
+      if (
+        backup.format !== "xueji-study-trace-backup" ||
+        backup.version !== 1 ||
+        !backup.state?.subjects
+      ) {
+        throw new Error("Invalid backup format");
+      }
+      const confirmed = window.confirm(
+        "导入备份会替换当前全部任务、记录、知识点和附件。确定继续吗？"
+      );
+      if (!confirmed) return;
+      await clearFileStore();
+      for (const item of backup.files || []) {
+        if (!item.metadata?.id || !item.dataUrl) continue;
+        const blob = await dataUrlToBlob(item.dataUrl);
+        await putFileBlob(item.metadata.id, blob);
+      }
+      app.state = backup.state;
+      app.state.attachments ||= [];
+      app.state.reviews ||= {};
+      ensureDailyRoutines(app.state);
+      saveState();
+      closeModal();
+      navigate(app.view === "subject" || app.view === "project" ? "today" : app.view, null, true);
+      showToast("备份已恢复。");
+    } catch (error) {
+      console.error(error);
+      showToast("备份文件无法读取或格式不正确。", "error");
+    }
+  }
+
+  async function resetDemoData() {
+    const confirmed = window.confirm(
+      "这会删除当前全部任务、学习记录、知识点和附件，并恢复演示数据。确定继续吗？"
+    );
+    if (!confirmed) return;
+    await clearFileStore();
+    app.state = createSeedState();
+    ensureDailyRoutines(app.state);
+    saveState();
+    closeModal();
+    navigate("today", null, true);
+    showToast("已恢复演示数据。");
+  }
+
+  async function downloadAttachment(fileId) {
+    const metadata = app.state.attachments.find((file) => file.id === fileId);
+    if (!metadata) return;
+    const blob = await getFileBlob(fileId);
+    if (!blob) {
+      showToast("找不到文件内容，可能已被浏览器清理。", "error");
+      return;
+    }
+    triggerDownload(blob, metadata.name);
+  }
+
+  async function deleteAttachment(fileId) {
+    const metadata = app.state.attachments.find((file) => file.id === fileId);
+    if (!metadata) return;
+    const confirmed = window.confirm(`删除附件「${metadata.name}」？此操作不可撤销。`);
+    if (!confirmed) return;
+    app.state.attachments = app.state.attachments.filter((file) => file.id !== fileId);
+    app.state.logs.forEach((log) => {
+      log.fileIds = (log.fileIds || []).filter((id) => id !== fileId);
+    });
+    await deleteFileBlob(fileId);
+    saveState();
+    if (modalLayer.classList.contains("is-open")) {
+      closeModal();
+    }
+    renderPage();
+    showToast("附件已删除。");
+  }
+
+  function setTaskToday(taskId) {
+    const task = app.state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    task.status = "today";
+    task.plannedDate = localDateKey();
+    saveState();
+    renderPage();
+    showToast("已加入今日任务。");
+  }
+
+  function returnTaskToInbox(taskId) {
+    const task = app.state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    task.status = "inbox";
+    task.plannedDate = null;
+    saveState();
+    renderPage();
+    showToast("任务已移回待安排。");
+  }
+
+  function saveDailyReview() {
+    const textarea = document.getElementById("review-note");
+    const text = textarea?.value.trim();
+    if (!text) {
+      showToast("先写一句今天最值得留下的反思。", "error");
+      textarea?.focus();
+      return;
+    }
+    const today = localDateKey();
+    const existing = app.state.reviews[today];
+    app.state.reviews[today] = {
+      text,
+      savedAt: new Date().toISOString()
+    };
+    if (!existing) app.state.xp += 5;
+    saveState();
+    renderPage();
+    showToast(existing ? "今日复盘已更新。" : "今日复盘已保存，+5 XP。");
+  }
+
+  async function handleFormSubmit(event) {
+    const form = event.target.closest("form[data-form]");
+    if (!form) return;
+    event.preventDefault();
+    const kind = form.dataset.form;
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton?.setAttribute("disabled", "disabled");
+
+    try {
+      if (kind === "new-task") {
+        const data = new FormData(form);
+        const title = String(data.get("title") || "").trim();
+        const ownerValue = String(data.get("owner") || "");
+        const [ownerType, ownerId] = ownerValue.split(":");
+        const dueDate = String(data.get("dueDate") || "");
+        if (!title || !ownerId || !dueDate) throw new Error("Missing task fields");
+        app.state.tasks.unshift(
+          makeTask({
+            title,
+            ownerType,
+            ownerId,
+            dueDate,
+            status: "inbox"
+          })
+        );
+        saveState();
+        closeModal();
+        app.taskTab = "inbox";
+        renderPage();
+        showToast("新任务已加入待安排。");
+        return;
+      }
+
+      if (kind === "complete-task") {
+        const data = new FormData(form);
+        const taskId = String(data.get("taskId") || "");
+        const task = app.state.tasks.find((item) => item.id === taskId);
+        if (!task) throw new Error("Task not found");
+        const summary = String(data.get("summary") || "").trim() || `完成了「${task.title}」。`;
+        const kpId = String(data.get("kpId") || "");
+        const kpStatus = String(data.get("kpStatus") || "learning");
+        const logId = uid("log");
+        const acceptedFiles = await addAttachments(data.getAll("files"), "record", logId);
+
+        task.status = "done";
+        task.completedAt = new Date().toISOString();
+        task.plannedDate = task.plannedDate || localDateKey();
+
+        let xp = 20;
+        if (kpId && task.ownerType === "subject") {
+          const subject = subjectById(task.ownerId);
+          const point = subject?.knowledgePoints.find((item) => item.id === kpId);
+          if (point) {
+            point.status = kpStatus;
+            point.updatedAt = new Date().toISOString();
+            if (kpStatus === "mastered") xp += 10;
+          }
+        }
+
+        const nextTitle = String(data.get("nextTitle") || "").trim();
+        const nextDue = String(data.get("nextDue") || dateWithOffset(2));
+        if (nextTitle) {
+          app.state.tasks.unshift(
+            makeTask({
+              title: nextTitle,
+              ownerType: task.ownerType,
+              ownerId: task.ownerId,
+              dueDate: nextDue,
+              status: "inbox"
+            })
+          );
+        }
+
+        app.state.logs.unshift({
+          id: logId,
+          taskId: task.id,
+          title: task.title,
+          ownerType: task.ownerType,
+          ownerId: task.ownerId,
+          summary,
+          createdAt: new Date().toISOString(),
+          fileIds: acceptedFiles.map((file) => file.id),
+          xp
+        });
+        app.state.xp += xp;
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(`任务已完成，留下一条学习记录，+${xp} XP。`);
+        return;
+      }
+
+      if (kind === "add-kp") {
+        const data = new FormData(form);
+        const subject = subjectById(String(data.get("subjectId") || ""));
+        const title = String(data.get("title") || "").trim();
+        const chapter = String(data.get("chapter") || "").trim();
+        const status = String(data.get("status") || "learning");
+        if (!subject || !title || !chapter) throw new Error("Missing knowledge fields");
+        subject.knowledgePoints.push(makeKp(chapter, title, status));
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("知识点已添加。");
+        return;
+      }
+
+      if (kind === "project-log") {
+        const data = new FormData(form);
+        const projectId = String(data.get("projectId") || "");
+        const project = projectById(projectId);
+        const summary = String(data.get("summary") || "").trim();
+        if (!project || !summary) throw new Error("Missing project log fields");
+        const logId = uid("log");
+        const acceptedFiles = await addAttachments(data.getAll("files"), "project", project.id);
+        const inferredTitle =
+          summary.split(/[。！？\n]/)[0].slice(0, 34).trim() || "项目工作记录";
+        app.state.logs.unshift({
+          id: logId,
+          taskId: null,
+          title: inferredTitle,
+          ownerType: "project",
+          ownerId: project.id,
+          summary,
+          createdAt: new Date().toISOString(),
+          fileIds: acceptedFiles.map((file) => file.id),
+          xp: 15
+        });
+        const nextTitle = String(data.get("nextTitle") || "").trim();
+        const nextDue = String(data.get("nextDue") || dateWithOffset(2));
+        if (nextTitle) {
+          app.state.tasks.unshift(
+            makeTask({
+              title: nextTitle,
+              ownerType: "project",
+              ownerId: project.id,
+              dueDate: nextDue,
+              status: "inbox"
+            })
+          );
+        }
+        app.state.xp += 15;
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("项目记录已保存，+15 XP。");
+        return;
+      }
+
+      if (kind === "upload-files") {
+        const data = new FormData(form);
+        const ownerType = String(data.get("ownerType") || "");
+        const ownerId = String(data.get("ownerId") || "");
+        const acceptedFiles = await addAttachments(data.getAll("files"), ownerType, ownerId);
+        if (!acceptedFiles.length) throw new Error("No accepted files");
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(`已保存 ${acceptedFiles.length} 个附件。`);
+      }
+    } catch (error) {
+      console.error(error);
+      showToast("操作没有完成，请检查填写内容和文件格式。", "error");
+    } finally {
+      submitButton?.removeAttribute("disabled");
+    }
+  }
+
+  function updateKnowledgeStatus(select) {
+    const subject = subjectById(select.dataset.subject);
+    const point = subject?.knowledgePoints.find((item) => item.id === select.dataset.id);
+    if (!point) return;
+    point.status = select.value;
+    point.updatedAt = new Date().toISOString();
+    const scrollY = window.scrollY;
+    saveState();
+    renderPage();
+    window.scrollTo(0, scrollY);
+    showToast("知识点状态已更新。");
+  }
+
+  function parseHash() {
+    const raw = window.location.hash.replace(/^#/, "");
+    if (!raw) return { view: "today", id: null };
+    const [view, id] = raw.split("/");
+    if (view === "subject") return { view: "subject", id };
+    if (view === "project") return { view: "project", id };
+    const views = new Set(["today", "subjects", "projects", "records", "growth"]);
+    return { view: views.has(view) ? view : "today", id: null };
+  }
+
+  function navigate(view, id = null, pushHash = true) {
+    if (view === "subject" && !subjectById(id)) {
+      view = "subjects";
+      id = null;
+    }
+    if (view === "project" && !projectById(id)) {
+      view = "projects";
+      id = null;
+    }
+    app.view = view;
+    app.focusId = id;
+    if (pushHash) {
+      const hash = `#${view}${id ? `/${id}` : ""}`;
+      if (window.location.hash !== hash) {
+        history.pushState(null, "", hash);
+      }
+    }
+    renderPage();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateChrome() {
+    const titles = {
+      today: "今日",
+      subjects: "学科",
+      subject: "学科",
+      projects: "项目",
+      project: "项目",
+      records: "学习记录",
+      growth: "成长"
+    };
+    pageTitle.textContent = titles[app.view] || "学迹";
+    topDate.textContent = displayToday();
+    const activeView =
+      app.view === "subject" ? "subjects" : app.view === "project" ? "projects" : app.view;
+    document
+      .querySelectorAll(".nav-item[data-nav], .mobile-nav-item[data-nav]")
+      .forEach((button) => {
+        const active = button.dataset.nav === activeView;
+        button.classList.toggle("is-active", active);
+        if (active) {
+          button.setAttribute("aria-current", "page");
+        } else {
+          button.removeAttribute("aria-current");
+        }
+      });
+    const level = levelInfo();
+    sidebarLevel.textContent = `Lv. ${level.level} · ${level.name}`;
+  }
+
+  function renderPage() {
+    updateChrome();
+    if (app.view === "today") renderToday();
+    else if (app.view === "subjects") renderSubjects();
+    else if (app.view === "subject") renderSubjectDetail(subjectById(app.focusId));
+    else if (app.view === "projects") renderProjects();
+    else if (app.view === "project") renderProjectDetail(projectById(app.focusId));
+    else if (app.view === "records") renderRecords();
+    else if (app.view === "growth") renderGrowth();
+    else renderToday();
+
+    hydrateStaticIcons();
+    viewRoot.classList.remove("page-enter");
+    void viewRoot.offsetWidth;
+    viewRoot.classList.add("page-enter");
+  }
+
+  async function handleClick(event) {
+    const navTarget = event.target.closest("[data-nav]");
+    if (navTarget) {
+      event.preventDefault();
+      navigate(navTarget.dataset.nav);
+      return;
+    }
+
+    const actionTarget = event.target.closest("[data-action]");
+    if (actionTarget) {
+      const action = actionTarget.dataset.action;
+      const id = actionTarget.dataset.id;
+
+      if (action === "close-modal") {
+        closeModal();
+        return;
+      }
+      if (action === "new-task") {
+        openNewTaskModal(actionTarget.dataset.owner || "subject:organic");
+        return;
+      }
+      if (action === "task-tab") {
+        app.taskTab = actionTarget.dataset.tab;
+        renderPage();
+        return;
+      }
+      if (action === "task-complete") {
+        openCompletionModal(id);
+        return;
+      }
+      if (action === "task-move-today") {
+        setTaskToday(id);
+        return;
+      }
+      if (action === "task-return-inbox") {
+        returnTaskToInbox(id);
+        return;
+      }
+      if (action === "task-files") {
+        openTaskFilesModal(id);
+        return;
+      }
+      if (action === "save-review") {
+        saveDailyReview();
+        return;
+      }
+      if (action === "add-kp") {
+        openAddKpModal(id);
+        return;
+      }
+      if (action === "delete-kp") {
+        const subject = subjectById(actionTarget.dataset.subject);
+        const point = subject?.knowledgePoints.find((item) => item.id === id);
+        if (!subject || !point) return;
+        if (!window.confirm(`删除知识点「${point.title}」？`)) return;
+        subject.knowledgePoints = subject.knowledgePoints.filter((item) => item.id !== id);
+        saveState();
+        renderPage();
+        showToast("知识点已删除。");
+        return;
+      }
+      if (action === "subject-filter") {
+        app.subjectFilter = actionTarget.dataset.filter;
+        renderPage();
+        return;
+      }
+      if (action === "record-filter") {
+        app.recordFilter = actionTarget.dataset.filter;
+        renderPage();
+        return;
+      }
+      if (action === "add-project-log") {
+        openProjectLogModal(id);
+        return;
+      }
+      if (action === "upload-project-file") {
+        openUploadModal("project", id);
+        return;
+      }
+      if (action === "download-file") {
+        await downloadAttachment(id);
+        return;
+      }
+      if (action === "delete-file") {
+        await deleteAttachment(id);
+        return;
+      }
+      if (action === "open-settings") {
+        openSettingsModal();
+        return;
+      }
+      if (action === "choose-import") {
+        document.getElementById("backup-import")?.click();
+        return;
+      }
+      if (action === "export-backup") {
+        await exportBackup();
+        return;
+      }
+      if (action === "reset-demo") {
+        await resetDemoData();
+        return;
+      }
+    }
+
+    const routeTarget = event.target.closest("[data-route]");
+    if (routeTarget) {
+      navigate(routeTarget.dataset.route, routeTarget.dataset.id);
+    }
+  }
+
+  function handleKeydown(event) {
+    if (event.key === "Escape" && modalLayer.classList.contains("is-open")) {
+      closeModal();
+      return;
+    }
+    if (
+      (event.key === "Enter" || event.key === " ") &&
+      event.target.matches("[data-route]")
+    ) {
+      event.preventDefault();
+      navigate(event.target.dataset.route, event.target.dataset.id);
+    }
+  }
+
+  function handleChange(event) {
+    const target = event.target;
+    if (target.matches('select[data-action="update-kp"]')) {
+      updateKnowledgeStatus(target);
+      return;
+    }
+    if (target.id === "backup-import") {
+      importBackup(target.files?.[0]).finally(() => {
+        target.value = "";
+      });
+    }
+  }
+
+  function handleInput(event) {
+    if (event.target.id === "record-search") {
+      app.recordQuery = event.target.value;
+      const cursor = event.target.selectionStart;
+      renderPage();
+      const input = document.getElementById("record-search");
+      if (input) {
+        input.focus();
+        input.setSelectionRange(cursor, cursor);
+      }
+    }
+  }
+
+  function initialize() {
+    loadState();
+    hydrateStaticIcons();
+    const route = parseHash();
+    app.view = route.view;
+    app.focusId = route.id;
+    renderPage();
+
+    document.addEventListener("click", (event) => {
+      handleClick(event).catch((error) => {
+        console.error(error);
+        showToast("操作没有完成，请稍后重试。", "error");
+      });
+    });
+    document.addEventListener("submit", handleFormSubmit);
+    document.addEventListener("change", handleChange);
+    document.addEventListener("input", handleInput);
+    document.addEventListener("keydown", handleKeydown);
+    window.addEventListener("popstate", () => {
+      const next = parseHash();
+      app.view = next.view;
+      app.focusId = next.id;
+      updateChrome();
+      renderPage();
+    });
+    window.addEventListener("hashchange", () => {
+      const next = parseHash();
+      if (next.view !== app.view || next.id !== app.focusId) {
+        app.view = next.view;
+        app.focusId = next.id;
+        renderPage();
+      }
+    });
+  }
+
+  initialize();
+})();

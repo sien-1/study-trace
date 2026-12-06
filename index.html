@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="学迹：以任务、学习记录和知识掌握为核心的本地个人学习工作台。"
+    />
+    <meta name="theme-color" content="#f3f0e8" />
+    <title>学迹 · 个人学习工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <a class="brand" href="#today" data-nav="today" aria-label="返回今日">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" role="img">
+              <path d="M16 28V7" />
+              <path d="M16 17C11 17 7.5 14 6 9c5.5 0 9 2.5 10 8Z" />
+              <path d="M16 22c5 0 8.5-3 10-8-5.5 0-9 2.5-10 8Z" />
+            </svg>
+          </span>
+          <span>
+            <strong>学迹</strong>
+            <small>Study Trace</small>
+          </span>
+        </a>
+
+        <nav class="primary-nav">
+          <button class="nav-item is-active" type="button" data-nav="today">
+            <span class="nav-icon" data-icon="sun"></span>
+            <span>今日</span>
+          </button>
+          <button class="nav-item" type="button" data-nav="subjects">
+            <span class="nav-icon" data-icon="book-open"></span>
+            <span>学科</span>
+          </button>
+          <button class="nav-item" type="button" data-nav="projects">
+            <span class="nav-icon" data-icon="layers"></span>
+            <span>项目</span>
+          </button>
+          <button class="nav-item" type="button" data-nav="records">
+            <span class="nav-icon" data-icon="notebook-pen"></span>
+            <span>记录</span>
+          </button>
+          <button class="nav-item" type="button" data-nav="growth">
+            <span class="nav-icon" data-icon="sprout"></span>
+            <span>成长</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+
+        <div class="local-note">
+          <span class="local-dot" aria-hidden="true"></span>
+          <div>
+            <strong>本地数据</strong>
+            <span>真实记录不会进入 GitHub</span>
+          </div>
+        </div>
+
+        <button class="sidebar-action" type="button" data-action="open-settings">
+          <span class="nav-icon" data-icon="settings-2"></span>
+          <span>备份与设置</span>
+        </button>
+
+        <div class="profile-strip">
+          <div class="avatar">学</div>
+          <div class="profile-copy">
+            <strong>我的学习台</strong>
+            <span id="sidebar-level">Lv. 1 · 刚开始</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content" id="main-content" tabindex="-1">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="top-date"></p>
+            <h1 id="page-title">今日</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="icon-button" type="button" data-action="open-settings" aria-label="备份与设置">
+              <span data-icon="database-backup"></span>
+            </button>
+            <button class="button button-primary" type="button" data-action="new-task">
+              <span data-icon="plus"></span>
+              <span class="button-label">新建任务</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="view-root" class="view-root" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="移动端导航">
+      <button class="mobile-nav-item is-active" type="button" data-nav="today">
+        <span data-icon="sun"></span>
+        <span>今日</span>
+      </button>
+      <button class="mobile-nav-item" type="button" data-nav="subjects">
+        <span data-icon="book-open"></span>
+        <span>学科</span>
+      </button>
+      <button class="mobile-nav-item" type="button" data-nav="projects">
+        <span data-icon="layers"></span>
+        <span>项目</span>
+      </button>
+      <button class="mobile-nav-item" type="button" data-nav="records">
+        <span data-icon="notebook-pen"></span>
+        <span>记录</span>
+      </button>
+      <button class="mobile-nav-item" type="button" data-nav="growth">
+        <span data-icon="sprout"></span>
+        <span>成长</span>
+      </button>
+    </nav>
+
+    <div class="modal-layer" id="modal-layer" aria-hidden="true">
+      <div class="modal-backdrop" data-action="close-modal"></div>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow" id="modal-eyebrow"></p>
+            <h2 id="modal-title"></h2>
+          </div>
+          <button class="icon-button" type="button" data-action="close-modal" aria-label="关闭">
+            <span data-icon="x"></span>
+          </button>
+        </header>
+        <div class="modal-body" id="modal-body"></div>
+      </section>
+    </div>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

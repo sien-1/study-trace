@@ -1,0 +1,25 @@
+# Local learning data and backups
+*.xueji-backup
+*.backup
+data/private/
+outputs/private/
+uploads/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Tooling and temporary files
+node_modules/
+.vscode/
+.idea/
+*.log
+*.tmp
+*.crdownload
+Thumbs.db
+.DS_Store
