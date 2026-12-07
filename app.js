@@ -1383,8 +1383,8 @@
         const weeklyLimit =
           ownerSubject?.examWeight === "low"
             ? 2
-            : ownerSubject?.examWeight
-              ? 4
+            : ownerSubject?.examWeight === "high"
+              ? 5
               : 4;
         if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
         const minutes = candidate.minutes;
