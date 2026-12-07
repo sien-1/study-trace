@@ -5,6 +5,7 @@
   const DB_NAME = "xueji-study-trace-files";
   const DB_STORE = "files";
   const XP_PER_LEVEL = 400;
+  const DATA_VERSION = window.XUEJI_CATALOG?.dataVersion || 1;
   const MAX_FILE_BYTES = 50 * 1024 * 1024;
   const ALLOWED_EXTENSIONS = new Set([
     "pdf",
@@ -328,7 +329,93 @@
     };
   }
 
+  function createCatalogSeedState(catalog) {
+    const semester = catalog.semester;
+    const subjects = catalog.subjects.map((definition) => {
+      const units = definition.units || [];
+      return makeSubject({
+        id: definition.id,
+        name: definition.name,
+        subtitle: definition.subtitle,
+        category: definition.category,
+        color: definition.color,
+        soft: definition.soft,
+        iconName: definition.icon,
+        description: definition.description,
+        examWindowStart: definition.examWeight ? semester.examWindowStart : null,
+        examWindowEnd: definition.examWeight ? semester.examWindowEnd : null,
+        examWeight: definition.examWeight || null,
+        routines: definition.routines || [],
+        knowledgePoints: units.map((unit) => ({
+          id: uid("kp"),
+          chapter: unit.chapter || "",
+          code: unit.code || "",
+          title: `${unit.code ? `${unit.code} ` : ""}${unit.title}`,
+          status: "new",
+          estimatedMinutes: Number(unit.minutes) || (unit.size === "small" ? 30 : 40),
+          size: unit.size || "large",
+          importance: unit.importance || "important",
+          details: unit.details || "",
+          updatedAt: new Date().toISOString()
+        }))
+      });
+    });
+
+    return {
+      version: 1,
+      dataVersion: catalog.dataVersion,
+      createdAt: new Date().toISOString(),
+      xp: 0,
+      subjects,
+      projects: [
+        {
+          id: "dachuang",
+          name: "大创项目",
+          subtitle: "研究与方案推进",
+          description: "记录项目工作、下一步行动和资料。",
+          color: "#3f745f",
+          soft: "#dceadf",
+          icon: "sprout",
+          featured: false,
+          milestones: []
+        },
+        {
+          id: "business",
+          name: "商学院竞赛",
+          subtitle: "商业分析与协作",
+          description: "推进交付物、协作材料和下一步行动。",
+          color: "#b9604d",
+          soft: "#f4dfd8",
+          icon: "briefcase-business",
+          featured: true,
+          milestones: []
+        }
+      ],
+      tasks: [],
+      logs: [],
+      attachments: [],
+      scheduleRules: catalog.scheduleRules.map((rule) => ({ ...rule, weeks: [...rule.weeks] })),
+      planner: {
+        semesterName: semester.name,
+        semesterStartDate: semester.semesterStartDate,
+        totalWeeks: semester.totalWeeks,
+        planningStartDate:
+          semester.planningStartDate < localDateKey()
+            ? localDateKey()
+            : semester.planningStartDate,
+        examWindowStart: semester.examWindowStart,
+        examWindowEnd: semester.examWindowEnd,
+        suggestions: [],
+        generatedAt: null
+      },
+      reviews: {}
+    };
+  }
+
   function createSeedState() {
+    if (window.XUEJI_CATALOG?.subjects?.length) {
+      return createCatalogSeedState(window.XUEJI_CATALOG);
+    }
     const today = localDateKey();
     const yesterday = dateWithOffset(-1);
     const twoDaysAgo = dateWithOffset(-2);
@@ -904,7 +991,12 @@
       stored = null;
     }
 
-    if (stored && stored.version === 1 && Array.isArray(stored.subjects)) {
+    if (
+      stored &&
+      stored.version === 1 &&
+      stored.dataVersion === DATA_VERSION &&
+      Array.isArray(stored.subjects)
+    ) {
       app.state = stored;
     } else {
       app.state = createSeedState();
@@ -967,6 +1059,20 @@
       0
     );
     return Math.round(total / subject.knowledgePoints.length);
+  }
+
+  function shortSubjectName(subject) {
+    const names = {
+      organic: "有机",
+      physical: "物化",
+      anatomy: "系解",
+      probability: "概统",
+      marxism: "马原",
+      "xi-thought": "习概",
+      english: "英语",
+      japanese: "日语"
+    };
+    return names[subject.id] || subject.name.slice(0, 4);
   }
 
   function taskCompletionProgress(tasks) {
@@ -1136,6 +1242,9 @@
           sourceType: "task",
           sourceId: task.id,
           title: task.title,
+          taskTitle: task.title,
+          shortLabel: task.title,
+          detail: `${taskOwner(task)?.name || "未分类"} · 已有待办`,
           ownerType: task.ownerType,
           ownerId: task.ownerId,
           minutes: Number(task.estimatedMinutes) || 45,
@@ -1160,7 +1269,10 @@
             key: `kp:${subject.id}:${point.id}`,
             sourceType: "knowledge-point",
             sourceId: point.id,
-            title: `复习：${point.title}`,
+            title: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
+            taskTitle: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
+            shortLabel: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}`,
+            detail: `${point.chapter} · ${point.title}`,
             ownerType: "subject",
             ownerId: subject.id,
             minutes: Number(point.estimatedMinutes) || 40,
@@ -1174,10 +1286,13 @@
           key: `general:${subject.id}`,
           sourceType: "exam-review",
           sourceId: subject.id,
-          title: `整理 ${subject.name} 考试重点`,
+          title: `${shortSubjectName(subject)} · 大｜整理考试重点`,
+          taskTitle: `${shortSubjectName(subject)} · 大｜整理考试重点`,
+          shortLabel: `${shortSubjectName(subject)} · 大`,
+          detail: "整理考试重点与复习范围",
           ownerType: "subject",
           ownerId: subject.id,
-          minutes: 45,
+          minutes: 40,
           score: subjectScore,
           reason: `${EXAM_WEIGHTS[subject.examWeight]?.label || ""}权重考试 · 待整理复习范围`
         });
@@ -1194,6 +1309,9 @@
       sourceType: "language",
       sourceId: routine?.id || subject.id,
       title: routine?.title || `${subject.name}保底任务`,
+      taskTitle: routine?.title || `${subject.name}保底任务`,
+      shortLabel: `${shortSubjectName(subject)} · 保底`,
+      detail: routine?.title || subject.name,
       ownerType: "subject",
       ownerId: subject.id,
       minutes: 20,
@@ -1219,27 +1337,30 @@
       languages.forEach((language) => {
         if (remaining < 15) return;
         const candidate = languagePlannerCandidate(language, dateKey);
-        const alreadyPlanned = app.state.tasks.some(
+        const existingTask = app.state.tasks.find(
           (task) =>
             task.status !== "done" &&
             task.dueDate === dateKey &&
             (task.sourceId === candidate.sourceId ||
               task.routineId === candidate.sourceId)
         );
-        if (alreadyPlanned) return;
         const minutes = Math.min(20, remaining);
         remaining -= minutes;
         suggestions.push({
           id: uid("suggestion"),
           date: dateKey,
           title: candidate.title,
+          taskTitle: candidate.taskTitle || candidate.title,
+          shortLabel: candidate.shortLabel || candidate.title,
+          detail: candidate.detail || candidate.reason,
           ownerType: candidate.ownerType,
           ownerId: candidate.ownerId,
           minutes,
           reason: candidate.reason,
           sourceType: candidate.sourceType,
           sourceId: candidate.sourceId,
-          status: "suggested"
+          status: existingTask ? "accepted" : "suggested",
+          taskId: existingTask?.id || null
         });
       });
 
@@ -1254,7 +1375,7 @@
         });
 
       for (const candidate of dailyCandidates) {
-        if (remaining < 20) break;
+        if (remaining < 30) break;
         if ((ownerMinutes.get(candidate.ownerId) || 0) >= 60) continue;
         const ownerSubject =
           candidate.ownerType === "subject" ? subjectById(candidate.ownerId) : null;
@@ -1266,8 +1387,8 @@
               ? 4
               : 4;
         if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
-        const minutes = Math.min(candidate.minutes, remaining);
-        if (minutes < 20) continue;
+        const minutes = candidate.minutes;
+        if (minutes > remaining) continue;
         usedKeys.add(candidate.key);
         remaining -= minutes;
         ownerMinutes.set(
@@ -1279,6 +1400,9 @@
           id: uid("suggestion"),
           date: dateKey,
           title: candidate.title,
+          taskTitle: candidate.taskTitle || candidate.title,
+          shortLabel: candidate.shortLabel || candidate.title,
+          detail: candidate.detail || candidate.reason,
           ownerType: candidate.ownerType,
           ownerId: candidate.ownerId,
           minutes,
@@ -1619,8 +1743,8 @@
     return `
       <div class="planner-suggestion${accepted ? " is-accepted" : ""}">
         <div class="planner-suggestion-copy">
-          <strong>${esc(suggestion.title)}</strong>
-          <span>${esc(owner?.name || "未分类")} · ${esc(suggestion.reason)}</span>
+          <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
+          <span>${esc(suggestion.detail || owner?.name || "未分类")} · ${esc(suggestion.reason)}</span>
         </div>
         <span class="planner-minutes">${suggestion.minutes} 分钟</span>
         ${
@@ -1652,8 +1776,8 @@
                 (suggestion) => `
                   <div class="today-plan-item">
                     <div>
-                      <strong>${esc(suggestion.title)}</strong>
-                      <span>${suggestion.minutes} 分钟 · ${esc(suggestion.reason)}</span>
+                      <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
+                      <span>${suggestion.minutes} 分钟 · ${esc(suggestion.detail || suggestion.reason)}</span>
                     </div>
                     ${
                       suggestion.status === "accepted"
@@ -3235,7 +3359,7 @@
     if (!task) {
       const isToday = suggestion.date === localDateKey();
       task = makeTask({
-        title: suggestion.title,
+        title: suggestion.taskTitle || suggestion.title,
         ownerType: suggestion.ownerType,
         ownerId: suggestion.ownerId,
         status: isToday ? "today" : "inbox",
@@ -3378,10 +3502,10 @@
             </div>
           </section>
           <section class="settings-card">
-            <h3>重置为演示数据</h3>
-            <p>会删除当前任务、记录、知识点与附件，并恢复默认演示内容。此操作需要再次确认。</p>
+            <h3>恢复初始课程数据</h3>
+            <p>会删除当前任务、记录、附件和学习状态，并恢复本学期真实课表和课程任务库。此操作需要再次确认。</p>
             <div class="settings-actions">
-              <button class="button button-danger button-small" type="button" data-action="reset-demo">${icon("rotate-ccw")} 重置演示数据</button>
+              <button class="button button-danger button-small" type="button" data-action="reset-demo">${icon("rotate-ccw")} 恢复初始数据</button>
             </div>
           </section>
         </div>
@@ -3451,7 +3575,7 @@
 
   async function resetDemoData() {
     const confirmed = window.confirm(
-      "这会删除当前全部任务、学习记录、知识点和附件，并恢复演示数据。确定继续吗？"
+      "这会删除当前全部任务、学习记录、学习状态和附件，并恢复本学期初始课程数据。确定继续吗？"
     );
     if (!confirmed) return;
     await clearFileStore();
@@ -3460,7 +3584,7 @@
     saveState();
     closeModal();
     navigate("today", null, true);
-    showToast("已恢复演示数据。");
+    showToast("已恢复本学期初始课程数据。");
   }
 
   async function installPwa() {

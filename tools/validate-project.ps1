@@ -5,6 +5,7 @@ $requiredFiles = @(
   "index.html",
   "styles.css",
   "app.js",
+  "data/study-catalog.js",
   "sw.js",
   "manifest.webmanifest",
   "README.md",
@@ -40,6 +41,19 @@ if ($manifest.display -ne "standalone" -or -not $manifest.icons) {
 }
 if (-not $index.Contains('./manifest.webmanifest')) {
   throw "index.html does not reference the PWA manifest."
+}
+if (-not $index.Contains('./data/study-catalog.js')) {
+  throw "index.html does not load the study catalog."
+}
+
+$catalogText = Get-Content -LiteralPath (Join-Path $root "data/study-catalog.js") -Raw
+foreach ($marker in @('"dataVersion":  2', '"organic"', '"physical"', '"anatomy"')) {
+  if (-not $catalogText.Contains($marker)) {
+    throw "Study catalog is missing marker: $marker"
+  }
+}
+if ($catalogText -match '姓名|学号|身份证|联系电话') {
+  throw "Study catalog contains a personal identifier field."
 }
 
 $forbiddenFiles = Get-ChildItem -LiteralPath $root -Recurse -File |
