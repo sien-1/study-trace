@@ -43,6 +43,10 @@ jobs:
         with:
           path: _site
 
+      - name: Wait for Pages artifact
+        shell: bash
+        run: sleep 8
+
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
