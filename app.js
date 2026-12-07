@@ -1326,11 +1326,17 @@
     const usedKeys = new Set();
     const suggestions = [];
     const weeklySubjectCounts = new Map();
+    let currentPlanWeek = null;
     const languages = app.state.subjects.filter(
       (subject) => subject.category === "language"
     );
 
     dates.forEach((dateKey) => {
+      const dateWeek = teachingWeek(dateKey);
+      if (currentPlanWeek !== null && dateWeek !== currentPlanWeek) {
+        weeklySubjectCounts.clear();
+      }
+      currentPlanWeek = dateWeek;
       let remaining = studyCapacityForDate(dateKey);
       const ownerMinutes = new Map();
 
