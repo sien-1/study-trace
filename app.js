@@ -308,7 +308,9 @@
     estimatedMinutes = 45,
     plannerReason = null,
     sourceType = null,
-    sourceId = null
+    sourceId = null,
+    knowledgeChecklist = [],
+    completionEvidence = null
   }) {
     return {
       id: uid("task"),
@@ -325,6 +327,8 @@
       plannerReason,
       sourceType,
       sourceId,
+      knowledgeChecklist,
+      completionEvidence,
       createdAt: new Date().toISOString()
     };
   }
@@ -356,6 +360,12 @@
           size: unit.size || "large",
           importance: unit.importance || "important",
           details: unit.details || "",
+          children: (unit.children || []).map((child) => ({
+            code: child.code || "",
+            title: child.title,
+            requirement: child.requirement || "理解",
+            stars: Number(child.stars) || 2
+          })),
           updatedAt: new Date().toISOString()
         }))
       });
@@ -395,6 +405,9 @@
       logs: [],
       attachments: [],
       scheduleRules: catalog.scheduleRules.map((rule) => ({ ...rule, weeks: [...rule.weeks] })),
+      languagePlan: catalog.languagePlan
+        ? JSON.parse(JSON.stringify(catalog.languagePlan))
+        : { tasks: [], phaseRules: [] },
       planner: {
         semesterName: semester.name,
         semesterStartDate: semester.semesterStartDate,
@@ -901,27 +914,42 @@
     state.subjects
       .filter((subject) => subject.category === "language")
       .forEach((subject) => {
-        subject.routines.forEach((routine) => {
-          const exists = state.tasks.some(
-            (task) =>
-              task.ownerType === "subject" &&
-              task.ownerId === subject.id &&
-              task.routineId === routine.id &&
-              task.routineDate === today
+        const routineId = `${subject.id}-daily`;
+        const baselineTasks = (state.languagePlan?.tasks || []).filter(
+          (task) => task.subjectId === subject.id && task.tier === "保底"
+        );
+        const exists = state.tasks.some(
+          (task) =>
+            task.ownerType === "subject" &&
+            task.ownerId === subject.id &&
+            task.routineId === routineId &&
+            task.routineDate === today
+        );
+        if (!exists) {
+          const minutes =
+            baselineTasks.reduce((sum, task) => sum + Number(task.minutes || 0), 0) ||
+            20;
+          const title = baselineTasks.length
+            ? `${subject.id === "english" ? "英语" : "日语"}保底：${baselineTasks
+                .map((task) => task.section)
+                .join(" + ")}`
+            : subject.routines[0]?.title || `${subject.name}每日保底`;
+          state.tasks.push(
+            makeTask({
+              title,
+              ownerType: "subject",
+              ownerId: subject.id,
+              dueDate: today,
+              routineId,
+              routineDate: today,
+              estimatedMinutes: minutes,
+              completionEvidence: baselineTasks
+                .map((task) => task.evidence)
+                .filter(Boolean)
+                .join("；")
+            })
           );
-          if (!exists) {
-            state.tasks.push(
-              makeTask({
-                title: routine.title,
-                ownerType: "subject",
-                ownerId: subject.id,
-                dueDate: today,
-                routineId: routine.id,
-                routineDate: today
-              })
-            );
-          }
-        });
+        }
       });
   }
 
@@ -936,6 +964,11 @@
     state.planner.examWindowEnd ||= "2027-01-14";
     state.planner.suggestions ||= [];
     state.planner.generatedAt ||= null;
+    state.planner.mode ||= "week";
+    state.planner.coverage ||= null;
+    state.languagePlan ||= window.XUEJI_CATALOG?.languagePlan
+      ? JSON.parse(JSON.stringify(window.XUEJI_CATALOG.languagePlan))
+      : { tasks: [], phaseRules: [] };
 
     const examDefaults = {
       organic: "medium",
@@ -954,6 +987,7 @@
       subject.knowledgePoints ||= [];
       subject.knowledgePoints.forEach((point) => {
         point.estimatedMinutes ||= 40;
+        point.children ||= [];
       });
     });
 
@@ -1200,6 +1234,34 @@
     });
   }
 
+  function datesUntilExam(dateCountLimit = 60) {
+    const startKey = plannedDates(1)[0];
+    const start = dateFromKey(startKey);
+    const examStart = dateFromKey(app.state.planner.examWindowStart);
+    const end = new Date(examStart);
+    end.setDate(end.getDate() - 1);
+    const count = Math.min(
+      dateCountLimit,
+      Math.max(1, Math.floor((end - start) / 86400000) + 1)
+    );
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return localDateKey(date);
+    });
+  }
+
+  function datesBetweenKeys(startKey, endKey, limit = 70) {
+    const start = dateFromKey(startKey);
+    const end = dateFromKey(endKey);
+    const count = Math.min(limit, Math.max(1, Math.floor((end - start) / 86400000) + 1));
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return localDateKey(date);
+    });
+  }
+
   function examScoreForSubject(subject) {
     const weight = EXAM_WEIGHTS[subject.examWeight]?.score || 0;
     const progress = subjectProgress(subject);
@@ -1241,10 +1303,12 @@
           key: `task:${task.id}`,
           sourceType: "task",
           sourceId: task.id,
+          academic: false,
           title: task.title,
           taskTitle: task.title,
           shortLabel: task.title,
           detail: `${taskOwner(task)?.name || "未分类"} · 已有待办`,
+          children: task.knowledgeChecklist || [],
           ownerType: task.ownerType,
           ownerId: task.ownerId,
           minutes: Number(task.estimatedMinutes) || 45,
@@ -1269,10 +1333,12 @@
             key: `kp:${subject.id}:${point.id}`,
             sourceType: "knowledge-point",
             sourceId: point.id,
+            academic: true,
             title: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
             taskTitle: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
             shortLabel: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}`,
             detail: `${point.chapter} · ${point.title}`,
+            children: point.children || [],
             ownerType: "subject",
             ownerId: subject.id,
             minutes: Number(point.estimatedMinutes) || 40,
@@ -1286,10 +1352,12 @@
           key: `general:${subject.id}`,
           sourceType: "exam-review",
           sourceId: subject.id,
+          academic: true,
           title: `${shortSubjectName(subject)} · 大｜整理考试重点`,
           taskTitle: `${shortSubjectName(subject)} · 大｜整理考试重点`,
           shortLabel: `${shortSubjectName(subject)} · 大`,
           detail: "整理考试重点与复习范围",
+          children: [],
           ownerType: "subject",
           ownerId: subject.id,
           minutes: 40,
@@ -1303,25 +1371,55 @@
   }
 
   function languagePlannerCandidate(subject, dateKey) {
-    const routine = subject.routines[0];
+    const planTasks = (app.state.languagePlan?.tasks || []).filter(
+      (task) => task.subjectId === subject.id && task.tier === "保底"
+    );
+    const minutes =
+      planTasks.reduce((sum, task) => sum + Number(task.minutes || 0), 0) || 20;
+    const detail = planTasks.length
+      ? planTasks.map((task) => `${task.id} ${task.name}`).join(" + ")
+      : subject.routines[0]?.title || `${subject.name}每日保底`;
+    const evidence = [
+      ...new Set(planTasks.map((task) => task.evidence).filter(Boolean))
+    ].join("；");
     return {
       key: `language:${subject.id}:${dateKey}`,
       sourceType: "language",
-      sourceId: routine?.id || subject.id,
-      title: routine?.title || `${subject.name}保底任务`,
-      taskTitle: routine?.title || `${subject.name}保底任务`,
+      sourceId: `${subject.id}-daily`,
+      title: detail,
+      taskTitle: detail,
       shortLabel: `${shortSubjectName(subject)} · 保底`,
-      detail: routine?.title || subject.name,
+      detail,
       ownerType: "subject",
       ownerId: subject.id,
-      minutes: 20,
+      minutes,
       score: 1000,
-      reason: `${subject.name}每日保底`
+      reason: `${subject.name}每日保底`,
+      completionEvidence: evidence
     };
   }
 
-  function generatePlannerSuggestions() {
-    const dates = plannedDates(7);
+  function languagePlanTaskCandidate(subject, task, dateKey) {
+    return {
+      key: `language-extra:${task.id}:${dateKey}`,
+      sourceType: "language-plan",
+      sourceId: task.id,
+      title: task.name,
+      taskTitle: `${shortSubjectName(subject)} · ${task.section}｜${task.name}`,
+      shortLabel: `${shortSubjectName(subject)} · ${task.section}`,
+      detail: `${task.id} ${task.name} · ${task.target}`,
+      ownerType: "subject",
+      ownerId: subject.id,
+      minutes: Number(task.minutes) || 10,
+      reason: `${task.tier} · ${task.cadence}`,
+      completionEvidence: task.evidence,
+      defaultWeekdays: task.defaultWeekdays || [],
+      optionalDaily: Boolean(task.optionalDaily)
+    };
+  }
+
+  function generatePlannerSuggestions(mode = "week") {
+    const dates = mode === "exam" ? datesUntilExam() : plannedDates(7);
     const candidates = makePlannerCandidates();
     const usedKeys = new Set();
     const suggestions = [];
@@ -1350,7 +1448,11 @@
             (task.sourceId === candidate.sourceId ||
               task.routineId === candidate.sourceId)
         );
-        const minutes = Math.min(20, remaining);
+        if (existingTask) {
+          existingTask.estimatedMinutes = candidate.minutes;
+          existingTask.completionEvidence = candidate.completionEvidence || "";
+        }
+        const minutes = Math.min(candidate.minutes, remaining);
         remaining -= minutes;
         suggestions.push({
           id: uid("suggestion"),
@@ -1359,14 +1461,56 @@
           taskTitle: candidate.taskTitle || candidate.title,
           shortLabel: candidate.shortLabel || candidate.title,
           detail: candidate.detail || candidate.reason,
+          children: candidate.children || [],
           ownerType: candidate.ownerType,
           ownerId: candidate.ownerId,
           minutes,
           reason: candidate.reason,
+          completionEvidence: candidate.completionEvidence || "",
           sourceType: candidate.sourceType,
           sourceId: candidate.sourceId,
+          academic: false,
           status: existingTask ? "accepted" : "suggested",
           taskId: existingTask?.id || null
+        });
+      });
+
+      const weekday = weekdayNumber(dateFromKey(dateKey));
+      languages.forEach((language) => {
+        const weekendTasks = (app.state.languagePlan?.tasks || []).filter(
+          (task) =>
+            task.subjectId === language.id &&
+            (task.defaultWeekdays || []).includes(weekday)
+        );
+        weekendTasks.forEach((task) => {
+          if (remaining < task.minutes) return;
+          const candidate = languagePlanTaskCandidate(language, task, dateKey);
+          const existingTask = app.state.tasks.find(
+            (item) =>
+              item.status !== "done" &&
+              item.dueDate === dateKey &&
+              item.sourceId === candidate.sourceId
+          );
+          remaining -= candidate.minutes;
+          suggestions.push({
+            id: uid("suggestion"),
+            date: dateKey,
+            title: candidate.title,
+            taskTitle: candidate.taskTitle,
+            shortLabel: candidate.shortLabel,
+            detail: candidate.detail,
+            children: [],
+            ownerType: candidate.ownerType,
+            ownerId: candidate.ownerId,
+            minutes: candidate.minutes,
+            reason: candidate.reason,
+            completionEvidence: candidate.completionEvidence,
+            sourceType: candidate.sourceType,
+            sourceId: candidate.sourceId,
+            academic: false,
+            status: existingTask ? "accepted" : "suggested",
+            taskId: existingTask?.id || null
+          });
         });
       });
 
@@ -1387,11 +1531,17 @@
           candidate.ownerType === "subject" ? subjectById(candidate.ownerId) : null;
         const weeklyCount = weeklySubjectCounts.get(candidate.ownerId) || 0;
         const weeklyLimit =
-          ownerSubject?.examWeight === "low"
-            ? 2
-            : ownerSubject?.examWeight === "high"
+          mode === "exam"
+            ? ownerSubject?.examWeight === "low"
               ? 5
-              : 4;
+              : ownerSubject?.examWeight === "high"
+                ? 8
+                : 7
+            : ownerSubject?.examWeight === "low"
+              ? 2
+              : ownerSubject?.examWeight === "high"
+                ? 5
+                : 4;
         if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
         const minutes = candidate.minutes;
         if (minutes > remaining) continue;
@@ -1409,22 +1559,79 @@
           taskTitle: candidate.taskTitle || candidate.title,
           shortLabel: candidate.shortLabel || candidate.title,
           detail: candidate.detail || candidate.reason,
+          children: candidate.children || [],
           ownerType: candidate.ownerType,
           ownerId: candidate.ownerId,
           minutes,
           reason: candidate.reason,
           sourceType: candidate.sourceType,
           sourceId: candidate.sourceId,
+          academic: Boolean(candidate.academic),
           status: "suggested"
         });
       }
+
+      languages.forEach((language) => {
+        const optionalTasks = (app.state.languagePlan?.tasks || []).filter(
+          (task) =>
+            task.subjectId === language.id &&
+            task.optionalDaily &&
+            !(task.defaultWeekdays || []).includes(weekday)
+        );
+        optionalTasks.forEach((task) => {
+          if (remaining < task.minutes) return;
+          const candidate = languagePlanTaskCandidate(language, task, dateKey);
+          const existingTask = app.state.tasks.find(
+            (item) =>
+              item.status !== "done" &&
+              item.dueDate === dateKey &&
+              item.sourceId === candidate.sourceId
+          );
+          remaining -= candidate.minutes;
+          suggestions.push({
+            id: uid("suggestion"),
+            date: dateKey,
+            title: candidate.title,
+            taskTitle: candidate.taskTitle,
+            shortLabel: candidate.shortLabel,
+            detail: candidate.detail,
+            children: [],
+            ownerType: candidate.ownerType,
+            ownerId: candidate.ownerId,
+            minutes: candidate.minutes,
+            reason: `${candidate.reason} · 可选`,
+            completionEvidence: candidate.completionEvidence,
+            sourceType: candidate.sourceType,
+            sourceId: candidate.sourceId,
+            academic: false,
+            status: existingTask ? "accepted" : "suggested",
+            taskId: existingTask?.id || null
+          });
+        });
+      });
     });
 
     app.state.planner.suggestions = suggestions;
+    const academicCandidates = candidates.filter((candidate) => candidate.academic);
+    const scheduledAcademic = suggestions.filter(
+      (suggestion) => suggestion.academic
+    ).length;
+    app.state.planner.mode = mode;
+    app.state.planner.coverage = {
+      total: academicCandidates.length,
+      scheduled: scheduledAcademic,
+      pending: Math.max(0, academicCandidates.length - scheduledAcademic),
+      startDate: dates[0],
+      endDate: dates[dates.length - 1]
+    };
     app.state.planner.generatedAt = new Date().toISOString();
     saveState();
     renderPage();
-    showToast(`已生成未来 7 天计划，共 ${suggestions.length} 项建议。`);
+    showToast(
+      mode === "exam"
+        ? `已生成至考前的计划，共 ${suggestions.length} 项建议，知识点覆盖 ${scheduledAcademic}/${academicCandidates.length}。`
+        : `已生成未来 7 天计划，共 ${suggestions.length} 项建议。`
+    );
   }
 
   function weekExpressionToWeeks(expression) {
@@ -1597,6 +1804,11 @@
         </div>
         <div class="task-actions">
           ${
+            task.knowledgeChecklist?.length || task.completionEvidence
+              ? `<button class="task-action" type="button" data-action="task-details" data-id="${esc(task.id)}" aria-label="查看任务知识点" data-tooltip="知识点清单">${icon("book-open")}</button>`
+              : ""
+          }
+          ${
             compact
               ? ""
               : `<button class="task-action" type="button" data-action="task-files" data-id="${esc(task.id)}" aria-label="管理任务附件" data-tooltip="任务附件">
@@ -1752,6 +1964,11 @@
           <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
           <span>${esc(suggestion.detail || owner?.name || "未分类")} · ${esc(suggestion.reason)}</span>
         </div>
+        ${
+          suggestion.children?.length || suggestion.completionEvidence
+            ? `<button class="mini-icon-button" type="button" data-action="view-suggestion" data-id="${esc(suggestion.id)}" aria-label="查看知识点清单">${icon("book-open")}</button>`
+            : `<span></span>`
+        }
         <span class="planner-minutes">${suggestion.minutes} 分钟</span>
         ${
           accepted
@@ -1986,11 +2203,16 @@
   function renderPlanner() {
     const dates = plannedDates(7);
     const suggestions = activePlannerSuggestions();
-    const totalClasses = dates.reduce(
+    const coverage = app.state.planner.coverage;
+    const capacityDates =
+      app.state.planner.mode === "exam" && coverage?.startDate && coverage?.endDate
+        ? datesBetweenKeys(coverage.startDate, coverage.endDate)
+        : dates;
+    const totalClasses = capacityDates.reduce(
       (sum, dateKey) => sum + scheduleForDate(dateKey).length,
       0
     );
-    const totalCapacity = dates.reduce(
+    const totalCapacity = capacityDates.reduce(
       (sum, dateKey) => sum + studyCapacityForDate(dateKey),
       0
     );
@@ -2025,11 +2247,17 @@
             <span>${weekLabel}</span>
             <span>考试窗口 ${esc(formatDate(app.state.planner.examWindowStart))} – ${esc(formatDate(app.state.planner.examWindowEnd))}</span>
             <span>上次生成 ${esc(generatedLabel)}</span>
+            ${
+              coverage
+                ? `<span>知识点覆盖 ${coverage.scheduled}/${coverage.total}${coverage.pending ? ` · 待覆盖 ${coverage.pending}` : " · 已全覆盖"}</span>`
+                : ""
+            }
           </div>
         </div>
         <div class="planner-banner-actions">
           <button class="button button-ghost" type="button" data-action="planner-settings">${icon("calendar-range")} 课表与学期</button>
-          <button class="button" type="button" data-action="generate-plan">${icon("sparkles")} 生成未来七天</button>
+          <button class="button button-ghost" type="button" data-action="generate-plan">${icon("calendar-days")} 未来七天</button>
+          <button class="button" type="button" data-action="generate-exam-plan">${icon("sparkles")} 生成到考前</button>
         </div>
       </section>
 
@@ -2059,7 +2287,7 @@
       <div class="section-heading">
         <div>
           <h2>未来七天</h2>
-          <p>每天先保留语言保底，再根据截止日期、考试权重和知识掌握情况填充。</p>
+          <p>${app.state.planner.mode === "exam" && coverage ? `完整计划已排至 ${esc(formatDate(coverage.endDate))}；当前展示前七天。` : "每天先保留语言保底，再根据截止日期、考试权重和知识掌握情况填充。"}</p>
         </div>
         ${
           pendingCount
@@ -2074,8 +2302,8 @@
           : `<section class="panel">${emptyState(
               "calendar-range",
               "规划还没有生成",
-              "先确认学期和课表，系统会结合第 15 周的课程时段生成候选计划。",
-              `<button class="button button-primary" type="button" data-action="generate-plan">${icon("sparkles")} 生成未来七天</button>`
+              "先确认学期和课表，再选择生成未来七天或完整的考前计划。",
+              `<button class="button button-primary" type="button" data-action="generate-exam-plan">${icon("sparkles")} 生成到考前</button>`
             )}</section>`
       }
     `;
@@ -2136,21 +2364,55 @@
   }
 
   function knowledgeRow(subject, point) {
+    const children = point.children || [];
+    const requirementCounts = children.reduce(
+      (counts, child) => {
+        counts[child.requirement] = (counts[child.requirement] || 0) + 1;
+        return counts;
+      },
+      {}
+    );
     return `
-      <div class="knowledge-row">
-        <div class="knowledge-copy">
-          <strong>${esc(point.title)}</strong>
-          <span>${esc(point.chapter || "未分组")}</span>
+      <div class="knowledge-item">
+        <div class="knowledge-row">
+          <div class="knowledge-copy">
+            <strong>${esc(point.title)}</strong>
+            <span>${esc(point.chapter || "未分组")} · ${point.size === "small" ? "小 30 分钟" : "大 40 分钟"}</span>
+          </div>
+          <select class="status-select" data-action="update-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="${esc(point.title)}状态">
+            ${Object.entries(STATUS_META)
+              .map(
+                ([value, meta]) =>
+                  `<option value="${value}" ${point.status === value ? "selected" : ""}>${meta.label}</option>`
+              )
+              .join("")}
+          </select>
+          <button class="mini-icon-button" type="button" data-action="delete-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="删除知识点">${icon("trash-2")}</button>
         </div>
-        <select class="status-select" data-action="update-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="${esc(point.title)}状态">
-          ${Object.entries(STATUS_META)
-            .map(
-              ([value, meta]) =>
-                `<option value="${value}" ${point.status === value ? "selected" : ""}>${meta.label}</option>`
-            )
-            .join("")}
-        </select>
-        <button class="mini-icon-button" type="button" data-action="delete-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="删除知识点">${icon("trash-2")}</button>
+        ${
+          children.length
+            ? `<details class="knowledge-details">
+                <summary>展开 ${children.length} 个知识点要求
+                  <span>${Object.entries(requirementCounts)
+                    .map(([name, count]) => `${name} ${count}`)
+                    .join(" · ")}</span>
+                </summary>
+                <ul>
+                  ${children
+                    .map(
+                      (child) => `
+                        <li>
+                          ${child.code ? `<code>${esc(child.code)}</code>` : ""}
+                          <span>${esc(child.title)}</span>
+                          <em class="requirement requirement-${esc(child.requirement)}">${esc(child.requirement)}</em>
+                        </li>
+                      `
+                    )
+                    .join("")}
+                </ul>
+              </details>`
+            : ""
+        }
       </div>
     `;
   }
@@ -2167,6 +2429,12 @@
     const openTasks = tasks.filter((task) => task.status !== "done");
     const completed = tasks.filter((task) => task.status === "done").length;
     const logs = logsFor("subject", subject.id);
+    const languageTasks =
+      subject.category === "language"
+        ? (app.state.languagePlan?.tasks || []).filter(
+            (task) => task.subjectId === subject.id
+          )
+        : [];
     const examDays = subject.examDate
       ? Math.max(0, Math.ceil((dateFromKey(subject.examDate) - new Date()) / 86400000))
       : null;
@@ -2247,14 +2515,25 @@
               ${
                 subject.category === "language"
                   ? `<div class="language-routine">
-                      <p class="eyebrow" style="margin:18px 0 0">每日保底</p>
-                      ${subject.routines
-                        .map(
-                          (routine) =>
-                            `<div class="routine-pill"><span>${esc(routine.title)}</span><span>${esc(routine.meta)}</span></div>`
-                        )
-                        .join("")}
-                      <button class="button button-soft button-small" type="button" data-action="new-task" data-owner="subject:${esc(subject.id)}" style="margin-top:4px">${icon("plus")} 添加进阶任务</button>
+                      <p class="eyebrow" style="margin:18px 0 0">${esc(app.state.languagePlan?.phaseName || "当前阶段")}</p>
+                      <div class="language-plan-list">
+                        ${languageTasks
+                          .map(
+                            (task) => `
+                              <div class="language-plan-item">
+                                <div>
+                                  <strong><code>${esc(task.id)}</code> ${esc(task.name)}</strong>
+                                  <span>${esc(task.section)} · ${esc(task.tier)} · ${esc(task.cadence)}</span>
+                                </div>
+                                <span class="tiny-badge">${task.minutes} 分钟</span>
+                                <p>${esc(task.target)}</p>
+                                <small>完成物：${esc(task.evidence)}</small>
+                              </div>
+                            `
+                          )
+                          .join("")}
+                      </div>
+                      <button class="button button-soft button-small" type="button" data-action="new-task" data-owner="subject:${esc(subject.id)}" style="margin-top:8px">${icon("plus")} 添加进阶任务</button>
                     </div>`
                   : ""
               }
@@ -3269,6 +3548,110 @@
     });
   }
 
+  function renderKnowledgeChecklist(children) {
+    if (!children?.length) {
+      return `<p class="muted" style="font-size:.74rem;margin:0">这个任务没有关联知识点清单。</p>`;
+    }
+    const groups = ["掌握", "理解", "记忆"];
+    return `
+      <div class="knowledge-checklist">
+        ${groups
+          .map((requirement) => {
+            const items = children.filter((child) => child.requirement === requirement);
+            if (!items.length) return "";
+            return `
+              <section>
+                <h3><em class="requirement requirement-${requirement}">${requirement}</em> ${items.length} 个知识点</h3>
+                <ul>
+                  ${items
+                    .map(
+                      (child) => `
+                        <li>
+                          ${child.code ? `<code>${esc(child.code)}</code>` : ""}
+                          <span>${esc(child.title)}</span>
+                        </li>
+                      `
+                    )
+                    .join("")}
+                </ul>
+              </section>
+            `;
+          })
+          .join("")}
+      </div>
+      <p class="field-hint" style="margin-top:14px">
+        掌握：能解释并应用；理解：能复述概念与关系；记忆：能识别结论和关键词。
+      </p>
+    `;
+  }
+
+  function openSuggestionDetails(suggestionId) {
+    const suggestion = app.state.planner.suggestions.find(
+      (item) => item.id === suggestionId
+    );
+    if (!suggestion) return;
+    openModal({
+      eyebrow: suggestion.shortLabel || ownerTypeLabel(suggestion.ownerType),
+      title: suggestion.detail || suggestion.title,
+      body: `
+        <div class="completion-task">
+          <span class="completion-task-mark">${icon("book-open")}</span>
+          <div>
+            <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
+            <span>${suggestion.minutes} 分钟 · ${esc(suggestion.reason)}</span>
+          </div>
+        </div>
+        ${
+          suggestion.completionEvidence
+            ? `<p class="planner-settings-note" style="margin:0 0 14px">完成依据：${esc(suggestion.completionEvidence)}</p>`
+            : ""
+        }
+        ${suggestion.children?.length ? renderKnowledgeChecklist(suggestion.children) : ""}
+        <div class="form-actions">
+          <button class="button" type="button" data-action="close-modal">关闭</button>
+          ${
+            suggestion.status === "accepted"
+              ? `<span class="tiny-badge success">已加入待办</span>`
+              : `<button class="button button-primary" type="button" data-action="accept-plan-suggestion" data-id="${esc(suggestion.id)}">${icon("plus")} 加入待办</button>`
+          }
+        </div>
+      `
+    });
+  }
+
+  function openTaskDetails(taskId) {
+    const task = app.state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    openModal({
+      eyebrow: taskOwner(task)?.name || "学习任务",
+      title: task.title,
+      body: `
+        <div class="completion-task">
+          <span class="completion-task-mark">${icon("book-open")}</span>
+          <div>
+            <strong>${esc(task.title)}</strong>
+            <span>${Number(task.estimatedMinutes) || 45} 分钟 · 截止 ${esc(formatDate(task.dueDate))}</span>
+          </div>
+        </div>
+        ${task.plannerReason ? `<p class="field-hint" style="margin:0 0 14px">${esc(task.plannerReason)}</p>` : ""}
+        ${
+          task.completionEvidence
+            ? `<p class="planner-settings-note" style="margin:0 0 14px">完成依据：${esc(task.completionEvidence)}</p>`
+            : ""
+        }
+        ${task.knowledgeChecklist?.length ? renderKnowledgeChecklist(task.knowledgeChecklist) : ""}
+        <div class="form-actions">
+          <button class="button" type="button" data-action="close-modal">关闭</button>
+          ${
+            task.status !== "done"
+              ? `<button class="button button-primary" type="button" data-action="task-complete" data-id="${esc(task.id)}">${icon("check")} 完成并记录</button>`
+              : `<span class="tiny-badge success">已完成</span>`
+          }
+        </div>
+      `
+    });
+  }
+
   function openPlannerSettingsModal() {
     const planner = app.state.planner;
     openModal({
@@ -3356,6 +3739,8 @@
         task.plannerReason = suggestion.reason;
         task.plannerScheduledDate = suggestion.date;
         task.estimatedMinutes = suggestion.minutes;
+        task.completionEvidence =
+          suggestion.completionEvidence || task.completionEvidence || null;
         if (suggestion.date === localDateKey()) {
           task.status = "today";
           task.plannedDate = localDateKey();
@@ -3374,7 +3759,9 @@
         estimatedMinutes: suggestion.minutes,
         plannerReason: suggestion.reason,
         sourceType: suggestion.sourceType,
-        sourceId: suggestion.sourceId
+        sourceId: suggestion.sourceId,
+        knowledgeChecklist: suggestion.children || [],
+        completionEvidence: suggestion.completionEvidence || null
       });
       app.state.tasks.unshift(task);
     }
@@ -4110,11 +4497,19 @@
         return;
       }
       if (action === "generate-plan") {
-        generatePlannerSuggestions();
+        generatePlannerSuggestions("week");
+        return;
+      }
+      if (action === "generate-exam-plan") {
+        generatePlannerSuggestions("exam");
         return;
       }
       if (action === "accept-plan-suggestion") {
         acceptPlannerSuggestion(id);
+        return;
+      }
+      if (action === "view-suggestion") {
+        openSuggestionDetails(id);
         return;
       }
       if (action === "accept-all-plan") {
@@ -4128,6 +4523,10 @@
       }
       if (action === "task-complete") {
         openCompletionModal(id);
+        return;
+      }
+      if (action === "task-details") {
+        openTaskDetails(id);
         return;
       }
       if (action === "task-move-today") {

@@ -1393,7 +1393,7 @@ h3 {
 
 .planner-suggestion {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   gap: 10px;
   align-items: center;
   padding: 11px 0;
@@ -1835,16 +1835,16 @@ h3 {
   display: grid;
 }
 
+.knowledge-item + .knowledge-item {
+  border-top: 1px solid rgb(222 216 203 / 64%);
+}
+
 .knowledge-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: center;
   padding: 13px 0;
-}
-
-.knowledge-row + .knowledge-row {
-  border-top: 1px solid rgb(222 216 203 / 64%);
 }
 
 .knowledge-copy {
@@ -1906,6 +1906,113 @@ h3 {
   stroke-width: 1.8;
 }
 
+.knowledge-details {
+  margin: -2px 0 11px;
+  padding: 0 0 0 1px;
+}
+
+.knowledge-details summary {
+  width: fit-content;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: var(--green);
+  background: var(--green-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.knowledge-details summary span {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.knowledge-details ul {
+  display: grid;
+  gap: 7px;
+  margin: 9px 0 0;
+  padding: 10px 11px 10px 27px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.knowledge-details li {
+  color: var(--ink-soft);
+  font-size: 0.69rem;
+  line-height: 1.5;
+}
+
+.knowledge-details code {
+  margin-right: 5px;
+  color: var(--muted);
+  font-size: 0.63rem;
+}
+
+.requirement {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.57rem;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.requirement-掌握 {
+  color: #7b342c;
+  background: var(--coral-soft);
+}
+
+.requirement-理解 {
+  color: var(--green);
+  background: var(--green-soft);
+}
+
+.requirement-记忆 {
+  color: #6f5a1f;
+  background: var(--yellow-soft);
+}
+
+.knowledge-checklist {
+  display: grid;
+  gap: 14px;
+}
+
+.knowledge-checklist section {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.knowledge-checklist h3 {
+  margin-bottom: 9px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+}
+
+.knowledge-checklist ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.knowledge-checklist li {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.knowledge-checklist code {
+  margin-right: 5px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
 .detail-stats {
   display: grid;
   gap: 10px;
@@ -1935,6 +2042,55 @@ h3 {
   display: grid;
   gap: 8px;
   margin-top: 13px;
+}
+
+.language-plan-list {
+  display: grid;
+  gap: 8px;
+}
+
+.language-plan-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 9px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.language-plan-item strong,
+.language-plan-item span,
+.language-plan-item p,
+.language-plan-item small {
+  display: block;
+}
+
+.language-plan-item strong {
+  font-size: 0.73rem;
+}
+
+.language-plan-item strong code {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.language-plan-item span {
+  color: var(--muted);
+  font-size: 0.61rem;
+}
+
+.language-plan-item p {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+}
+
+.language-plan-item small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.6rem;
 }
 
 .routine-pill {
