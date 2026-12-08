@@ -896,6 +896,32 @@ h3 {
   background: var(--green-soft);
 }
 
+.lane-badge {
+  display: inline-flex;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.57rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+
+.lane-baseline {
+  color: var(--surface);
+  background: var(--green);
+}
+
+.lane-progress {
+  color: #6b5722;
+  background: var(--yellow-soft);
+}
+
+.lane-stretch {
+  color: #8b4a37;
+  background: var(--coral-soft);
+}
+
 .empty-state {
   display: grid;
   justify-items: center;

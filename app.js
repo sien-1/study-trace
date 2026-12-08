@@ -310,7 +310,8 @@
     sourceType = null,
     sourceId = null,
     knowledgeChecklist = [],
-    completionEvidence = null
+    completionEvidence = null,
+    lane = null
   }) {
     return {
       id: uid("task"),
@@ -329,6 +330,7 @@
       sourceId,
       knowledgeChecklist,
       completionEvidence,
+      lane,
       createdAt: new Date().toISOString()
     };
   }
@@ -943,6 +945,7 @@
               routineId,
               routineDate: today,
               estimatedMinutes: minutes,
+              lane: "baseline",
               completionEvidence: baselineTasks
                 .map((task) => task.evidence)
                 .filter(Boolean)
@@ -1116,6 +1119,12 @@
     return names[subject.id] || subject.name.slice(0, 4);
   }
 
+  function taskSizeLabel(size, minutes) {
+    if (size === "deep" || Number(minutes) >= 60) return "深";
+    if (size === "small" || Number(minutes) <= 30) return "小";
+    return "大";
+  }
+
   function taskCompletionProgress(tasks) {
     if (!tasks.length) return 0;
     return Math.round((tasks.filter((task) => task.status === "done").length / tasks.length) * 100);
@@ -1219,11 +1228,11 @@
   }
 
   function studyMinutesForClassCount(classCount) {
-    if (classCount <= 0) return 240;
-    if (classCount === 1) return 195;
-    if (classCount === 2) return 120;
-    if (classCount === 3) return 75;
-    return 60;
+    if (classCount <= 0) return 360;
+    if (classCount === 1) return 300;
+    if (classCount === 2) return 240;
+    if (classCount === 3) return 180;
+    return 120;
   }
 
   function studyCapacityForDate(dateKey) {
@@ -1311,6 +1320,7 @@
           sourceType: "task",
           sourceId: task.id,
           academic: false,
+          lane: dueScore(task) >= 220 ? "baseline" : "progress",
           title: task.title,
           taskTitle: task.title,
           shortLabel: task.title,
@@ -1341,9 +1351,10 @@
             sourceType: "knowledge-point",
             sourceId: point.id,
             academic: true,
-            title: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
-            taskTitle: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}｜${point.title}`,
-            shortLabel: `${shortSubjectName(subject)} · ${point.size === "small" ? "小" : "大"}`,
+            lane: "progress",
+            title: `${shortSubjectName(subject)} · ${taskSizeLabel(point.size, point.estimatedMinutes)}｜${point.title}`,
+            taskTitle: `${shortSubjectName(subject)} · ${taskSizeLabel(point.size, point.estimatedMinutes)}｜${point.title}`,
+            shortLabel: `${shortSubjectName(subject)} · ${taskSizeLabel(point.size, point.estimatedMinutes)}`,
             detail: `${point.chapter} · ${point.title}`,
             children: point.children || [],
             ownerType: "subject",
@@ -1360,6 +1371,7 @@
           sourceType: "exam-review",
           sourceId: subject.id,
           academic: true,
+          lane: "progress",
           title: `${shortSubjectName(subject)} · 大｜整理考试重点`,
           taskTitle: `${shortSubjectName(subject)} · 大｜整理考试重点`,
           shortLabel: `${shortSubjectName(subject)} · 大`,
@@ -1402,7 +1414,8 @@
       minutes,
       score: 1000,
       reason: `${subject.name}每日保底`,
-      completionEvidence: evidence
+      completionEvidence: evidence,
+      lane: "baseline"
     };
   }
 
@@ -1421,7 +1434,8 @@
       reason: `${task.tier} · ${task.cadence}`,
       completionEvidence: task.evidence,
       defaultWeekdays: task.defaultWeekdays || [],
-      optionalDaily: Boolean(task.optionalDaily)
+      optionalDaily: Boolean(task.optionalDaily),
+      lane: "stretch"
     };
   }
 
@@ -1477,12 +1491,72 @@
           sourceType: candidate.sourceType,
           sourceId: candidate.sourceId,
           academic: false,
+          lane: candidate.lane || "baseline",
           status: existingTask ? "accepted" : "suggested",
           taskId: existingTask?.id || null
         });
       });
 
       const weekday = weekdayNumber(dateFromKey(dateKey));
+      const dailyCandidates = candidates
+        .filter((candidate) => !usedKeys.has(candidate.key))
+        .sort((a, b) => {
+          const aOwner = ownerMinutes.get(a.ownerId) || 0;
+          const bOwner = ownerMinutes.get(b.ownerId) || 0;
+          const aPenalty = aOwner >= 50 ? 40 : 0;
+          const bPenalty = bOwner >= 50 ? 40 : 0;
+          return b.score - bPenalty - (a.score - aPenalty);
+        });
+
+      for (const candidate of dailyCandidates) {
+        if (remaining < 30) break;
+        const dailyOwnerLimit = mode === "exam" ? 120 : 60;
+        if ((ownerMinutes.get(candidate.ownerId) || 0) >= dailyOwnerLimit) continue;
+        const ownerSubject =
+          candidate.ownerType === "subject" ? subjectById(candidate.ownerId) : null;
+        const weeklyCount = weeklySubjectCounts.get(candidate.ownerId) || 0;
+        const weeklyLimit =
+          mode === "exam"
+            ? ownerSubject?.examWeight === "low"
+              ? 6
+              : ownerSubject?.examWeight === "high"
+                ? 9
+                : 8
+            : ownerSubject?.examWeight === "low"
+              ? 2
+              : ownerSubject?.examWeight === "high"
+                ? 5
+                : 4;
+        if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
+        const minutes = candidate.minutes;
+        if (minutes > remaining) continue;
+        usedKeys.add(candidate.key);
+        remaining -= minutes;
+        ownerMinutes.set(
+          candidate.ownerId,
+          (ownerMinutes.get(candidate.ownerId) || 0) + minutes
+        );
+        weeklySubjectCounts.set(candidate.ownerId, weeklyCount + 1);
+        suggestions.push({
+          id: uid("suggestion"),
+          date: dateKey,
+          title: candidate.title,
+          taskTitle: candidate.taskTitle || candidate.title,
+          shortLabel: candidate.shortLabel || candidate.title,
+          detail: candidate.detail || candidate.reason,
+          children: candidate.children || [],
+          ownerType: candidate.ownerType,
+          ownerId: candidate.ownerId,
+          minutes,
+          reason: candidate.reason,
+          sourceType: candidate.sourceType,
+          sourceId: candidate.sourceId,
+          academic: Boolean(candidate.academic),
+          lane: candidate.lane || "progress",
+          status: "suggested"
+        });
+      }
+
       languages.forEach((language) => {
         const weekendTasks = (app.state.languagePlan?.tasks || []).filter(
           (task) =>
@@ -1515,68 +1589,12 @@
             sourceType: candidate.sourceType,
             sourceId: candidate.sourceId,
             academic: false,
+            lane: candidate.lane || "stretch",
             status: existingTask ? "accepted" : "suggested",
             taskId: existingTask?.id || null
           });
         });
       });
-
-      const dailyCandidates = candidates
-        .filter((candidate) => !usedKeys.has(candidate.key))
-        .sort((a, b) => {
-          const aOwner = ownerMinutes.get(a.ownerId) || 0;
-          const bOwner = ownerMinutes.get(b.ownerId) || 0;
-          const aPenalty = aOwner >= 50 ? 40 : 0;
-          const bPenalty = bOwner >= 50 ? 40 : 0;
-          return b.score - bPenalty - (a.score - aPenalty);
-        });
-
-      for (const candidate of dailyCandidates) {
-        if (remaining < 30) break;
-        if ((ownerMinutes.get(candidate.ownerId) || 0) >= 60) continue;
-        const ownerSubject =
-          candidate.ownerType === "subject" ? subjectById(candidate.ownerId) : null;
-        const weeklyCount = weeklySubjectCounts.get(candidate.ownerId) || 0;
-        const weeklyLimit =
-          mode === "exam"
-            ? ownerSubject?.examWeight === "low"
-              ? 5
-              : ownerSubject?.examWeight === "high"
-                ? 8
-                : 7
-            : ownerSubject?.examWeight === "low"
-              ? 2
-              : ownerSubject?.examWeight === "high"
-                ? 5
-                : 4;
-        if (ownerSubject?.examWeight && weeklyCount >= weeklyLimit) continue;
-        const minutes = candidate.minutes;
-        if (minutes > remaining) continue;
-        usedKeys.add(candidate.key);
-        remaining -= minutes;
-        ownerMinutes.set(
-          candidate.ownerId,
-          (ownerMinutes.get(candidate.ownerId) || 0) + minutes
-        );
-        weeklySubjectCounts.set(candidate.ownerId, weeklyCount + 1);
-        suggestions.push({
-          id: uid("suggestion"),
-          date: dateKey,
-          title: candidate.title,
-          taskTitle: candidate.taskTitle || candidate.title,
-          shortLabel: candidate.shortLabel || candidate.title,
-          detail: candidate.detail || candidate.reason,
-          children: candidate.children || [],
-          ownerType: candidate.ownerType,
-          ownerId: candidate.ownerId,
-          minutes,
-          reason: candidate.reason,
-          sourceType: candidate.sourceType,
-          sourceId: candidate.sourceId,
-          academic: Boolean(candidate.academic),
-          status: "suggested"
-        });
-      }
 
       languages.forEach((language) => {
         const optionalTasks = (app.state.languagePlan?.tasks || []).filter(
@@ -1611,6 +1629,7 @@
             sourceType: candidate.sourceType,
             sourceId: candidate.sourceId,
             academic: false,
+            lane: candidate.lane || "stretch",
             status: existingTask ? "accepted" : "suggested",
             taskId: existingTask?.id || null
           });
@@ -1773,6 +1792,16 @@
     return `<span class="tiny-badge${warning}">${icon("calendar-days")} ${esc(label)}</span>`;
   }
 
+  function laneBadge(lane) {
+    if (!lane) return "";
+    const labels = {
+      baseline: "保底",
+      progress: "推进",
+      stretch: "加餐"
+    };
+    return `<em class="lane-badge lane-${esc(lane)}">${labels[lane] || "任务"}</em>`;
+  }
+
   function ownerChip(task, onDark = false) {
     const owner = taskOwner(task);
     const color = owner?.color || "#254b3d";
@@ -1803,6 +1832,7 @@
             <p class="task-title">${esc(task.title)}</p>
           </div>
           <div class="task-meta">
+            ${laneBadge(task.lane)}
             ${ownerChip(task)}
             ${taskDueBadge(task)}
             <span>${icon("clock-3")} ${Number(task.estimatedMinutes) || 45} 分钟</span>
@@ -1968,7 +1998,7 @@
     return `
       <div class="planner-suggestion${accepted ? " is-accepted" : ""}">
         <div class="planner-suggestion-copy">
-          <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
+          <strong>${laneBadge(suggestion.lane)} ${esc(suggestion.shortLabel || suggestion.title)}</strong>
           <span>${esc(suggestion.detail || owner?.name || "未分类")} · ${esc(suggestion.reason)}</span>
         </div>
         ${
@@ -2006,7 +2036,7 @@
                 (suggestion) => `
                   <div class="today-plan-item">
                     <div>
-                      <strong>${esc(suggestion.shortLabel || suggestion.title)}</strong>
+                      <strong>${laneBadge(suggestion.lane)} ${esc(suggestion.shortLabel || suggestion.title)}</strong>
                       <span>${suggestion.minutes} 分钟 · ${esc(suggestion.detail || suggestion.reason)}</span>
                     </div>
                     ${
@@ -2227,6 +2257,17 @@
       (sum, suggestion) => sum + Number(suggestion.minutes || 0),
       0
     );
+    const laneMinutes = {
+      baseline: suggestions
+        .filter((suggestion) => suggestion.lane === "baseline")
+        .reduce((sum, suggestion) => sum + suggestion.minutes, 0),
+      progress: suggestions
+        .filter((suggestion) => suggestion.lane === "progress")
+        .reduce((sum, suggestion) => sum + suggestion.minutes, 0),
+      stretch: suggestions
+        .filter((suggestion) => suggestion.lane === "stretch")
+        .reduce((sum, suggestion) => sum + suggestion.minutes, 0)
+    };
     const pendingCount = suggestions.filter(
       (suggestion) => suggestion.status === "suggested"
     ).length;
@@ -2246,9 +2287,9 @@
     viewRoot.innerHTML = `
       <section class="planner-banner">
         <div class="planner-banner-copy">
-          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Compact weekly planning</span>
-          <h2>${esc(app.state.planner.semesterName)}</h2>
-          <p>根据真实课程时段、考试权重和剩余知识点，生成未来七天候选任务。所有建议只有在你确认后才会进入待办。</p>
+          <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Baseline progression planning</span>
+          <h2>${esc(app.state.planner.semesterName)} · 保底推进</h2>
+          <p>先完成保底与课程推进，确保全部知识点在考前覆盖；只有当天仍有余力时，再安排强化和双语加餐。</p>
           <div class="planner-meta">
             <span>${esc(formatDate(dates[0]))} – ${esc(formatDate(dates[6]))}</span>
             <span>${weekLabel}</span>
@@ -2282,7 +2323,7 @@
         <article class="stat-card is-dark">
           <div class="stat-label">${icon("list-todo")} 已安排</div>
           <div class="stat-value">${totalMinutes}<small>分钟</small></div>
-          <div class="stat-meta">${suggestions.length} 项学习建议</div>
+          <div class="stat-meta">保底 ${laneMinutes.baseline} · 推进 ${laneMinutes.progress} · 加餐 ${laneMinutes.stretch}</div>
         </article>
         <article class="stat-card is-lime">
           <div class="stat-label">${icon("circle-check")} 待确认</div>
@@ -2294,7 +2335,7 @@
       <div class="section-heading">
         <div>
           <h2>未来七天</h2>
-          <p>${app.state.planner.mode === "exam" && coverage ? `完整计划已排至 ${esc(formatDate(coverage.endDate))}；当前展示前七天。` : "每天先保留语言保底，再根据截止日期、考试权重和知识掌握情况填充。"}</p>
+          <p>${app.state.planner.mode === "exam" && coverage ? `完整计划已排至 ${esc(formatDate(coverage.endDate))}；当前展示前七天。执行顺序：保底 → 推进 → 加餐。` : "执行顺序：保底 → 课程推进 → 学有余力加餐。"}</p>
         </div>
         ${
           pendingCount
@@ -2384,7 +2425,7 @@
         <div class="knowledge-row">
           <div class="knowledge-copy">
             <strong>${esc(point.title)}</strong>
-            <span>${esc(point.chapter || "未分组")} · ${point.size === "small" ? "小 30 分钟" : "大 40 分钟"}</span>
+            <span>${esc(point.chapter || "未分组")} · ${taskSizeLabel(point.size, point.estimatedMinutes)} ${Number(point.estimatedMinutes) || 40} 分钟</span>
           </div>
           <select class="status-select" data-action="update-kp" data-subject="${esc(subject.id)}" data-id="${esc(point.id)}" aria-label="${esc(point.title)}状态">
             ${Object.entries(STATUS_META)
@@ -3721,7 +3762,7 @@
             </div>
           </div>
           <p class="planner-settings-note" style="margin:14px 0 0">
-            学习额度按当天课程时段数计算：0 节 240 分钟，1 节 195 分钟，2 节 120 分钟，3 节 75 分钟，4 节及以上 60 分钟。修改课表会清除尚未加入待办的旧建议。
+            期末月学习额度按当天课程时段数计算：0 节 360 分钟（精力充足可自行加到 480），1 节 300 分钟，2 节 240 分钟，3 节 180 分钟，4 节及以上 120 分钟。修改课表会清除尚未加入待办的旧建议。
           </p>
           <div class="form-actions">
             <button class="button" type="button" data-action="close-modal">取消</button>
@@ -3748,6 +3789,7 @@
         task.estimatedMinutes = suggestion.minutes;
         task.completionEvidence =
           suggestion.completionEvidence || task.completionEvidence || null;
+        task.lane = suggestion.lane || task.lane || "progress";
         if (suggestion.date === localDateKey()) {
           task.status = "today";
           task.plannedDate = localDateKey();
@@ -3768,7 +3810,8 @@
         sourceType: suggestion.sourceType,
         sourceId: suggestion.sourceId,
         knowledgeChecklist: suggestion.children || [],
-        completionEvidence: suggestion.completionEvidence || null
+        completionEvidence: suggestion.completionEvidence || null,
+        lane: suggestion.lane || "progress"
       });
       app.state.tasks.unshift(task);
     }

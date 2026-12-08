@@ -47,7 +47,7 @@ if (-not $index.Contains('./data/study-catalog.js')) {
 }
 
 $catalogText = Get-Content -LiteralPath (Join-Path $root "data/study-catalog.js") -Raw
-foreach ($marker in @('"dataVersion":  3', '"languagePlan"', '"organic"', '"physical"', '"anatomy"')) {
+foreach ($marker in @('"dataVersion":  4', '"languagePlan"', '"organic"', '"physical"', '"anatomy"')) {
   if (-not $catalogText.Contains($marker)) {
     throw "Study catalog is missing marker: $marker"
   }

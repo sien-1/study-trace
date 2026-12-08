@@ -1,5 +1,5 @@
 window.XUEJI_CATALOG = {
-    "dataVersion":  3,
+    "dataVersion":  4,
     "semester":  {
                      "name":  "2026 秋季学期",
                      "semesterStartDate":  "2026-08-31",
@@ -600,7 +600,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第十五章  有机化合物和有机化学",
                                            "code":  "15.1",
-                                           "title":  "有机化合物及其特点 等 16 个知识点",
+                                           "title":  "有机化合物及其特点 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -660,7 +660,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "有机化合物的分子轨道理论",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十五章  有机化合物和有机化学",
+                                           "code":  "15.4",
+                                           "title":  "有机化合物结构的表示和同分异构 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十五章  有机化合物和有机化学",
                                                                 "code":  "15.4",
@@ -709,7 +719,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "有机化合物的命名概要",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十五章  有机化合物和有机化学",
+                                           "code":  "",
+                                           "title":  "习题",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十五章  有机化合物和有机化学",
                                                                 "code":  "",
@@ -722,7 +742,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第十六章  烷烃",
                                            "code":  "16.1",
-                                           "title":  "烷烃的系统命名法 等 16 个知识点",
+                                           "title":  "烷烃的系统命名法 等 15 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -831,7 +851,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "烷烃的来源",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十六章  烷烃",
+                                           "code":  "",
+                                           "title":  "习题",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "important",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十六章  烷烃",
                                                                 "code":  "",
@@ -844,7 +874,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第十七章  不饱和烃",
                                            "code":  "17.1",
-                                           "title":  "烯烃 等 11 个知识点",
+                                           "title":  "烯烃 等 10 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -918,24 +948,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "炔烃的物理性质",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十七章  不饱和烃",
+                                           "code":  "17.2.4",
+                                           "title":  "炔烃的化学性质 等 12 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十七章  不饱和烃",
                                                                 "code":  "17.2.4",
                                                                 "title":  "炔烃的化学性质",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第十七章  不饱和烃",
-                                           "code":  "17.3",
-                                           "title":  "二烯烃与共轭体系 等 11 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第十七章  不饱和烃",
                                                                 "code":  "17.3",
@@ -1112,7 +1142,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第十九章  芳香族烃类化合物",
                                            "code":  "19.1",
-                                           "title":  "苯系芳烃 等 11 个知识点",
+                                           "title":  "苯系芳烃 等 10 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1186,7 +1216,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "多官能团化合物的命名",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十九章  芳香族烃类化合物",
+                                           "code":  "",
+                                           "title":  "习题",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十九章  芳香族烃类化合物",
                                                                 "code":  "",
@@ -1199,7 +1239,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二十章  对映异构",
                                            "code":  "20.1",
-                                           "title":  "立体异构 等 14 个知识点",
+                                           "title":  "立体异构 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1252,7 +1292,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "旋光仪",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二十章  对映异构",
+                                           "code":  "20.4",
+                                           "title":  "构型的表示方法 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二十章  对映异构",
                                                                 "code":  "20.4",
@@ -1415,7 +1465,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二十一章  卤代烃",
                                            "code":  "21.1",
-                                           "title":  "卤代烃的分类和命名 等 13 个知识点",
+                                           "title":  "卤代烃的分类和命名 等 12 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1503,7 +1553,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "多卤代烃与人类和环境",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二十一章  卤代烃",
+                                           "code":  "",
+                                           "title":  "习题",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "important",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二十一章  卤代烃",
                                                                 "code":  "",
@@ -1655,7 +1715,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二十三章  醛和酮",
                                            "code":  "23.1",
-                                           "title":  "醛、酮的分类和结构 等 15 个知识点",
+                                           "title":  "醛、酮的分类和结构 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1715,7 +1775,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "氧化和还原反应",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二十三章  醛和酮",
+                                           "code":  "23.3.3",
+                                           "title":  "α-氢原子的反应 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二十三章  醛和酮",
                                                                 "code":  "23.3.3",
@@ -1770,7 +1840,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二十四章  羧酸及其衍生物",
                                            "code":  "24.1",
-                                           "title":  "羧酸 等 17 个知识点",
+                                           "title":  "羧酸 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1830,7 +1900,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "氨基酸",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二十四章  羧酸及其衍生物",
+                                           "code":  "24.3",
+                                           "title":  "羧酸衍生物 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二十四章  羧酸及其衍生物",
                                                                 "code":  "24.3",
@@ -1899,7 +1979,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二十五章  有机含氮化合物",
                                            "code":  "25.1",
-                                           "title":  "硝基化合物 等 16 个知识点",
+                                           "title":  "硝基化合物 等 12 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -1987,7 +2067,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "季铵盐和季铵碱",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二十五章  有机含氮化合物",
+                                           "code":  "25.3",
+                                           "title":  "重氮化合物和偶氮化合物 等 4 个知识点",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "important",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二十五章  有机含氮化合物",
                                                                 "code":  "25.3",
@@ -2079,7 +2169,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第一章 气体的pVT关系",
                                            "code":  "§1.1-1",
-                                           "title":  "理想气体状态方程 等 18 个知识点",
+                                           "title":  "理想气体状态方程 等 9 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -2146,7 +2236,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "液体的饱和蒸气压",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第一章 气体的pVT关系",
+                                           "code":  "§1.3-2",
+                                           "title":  "临界参数 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第一章 气体的pVT关系",
                                                                 "code":  "§1.3-2",
@@ -2215,7 +2315,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二章 热力学第一定律",
                                            "code":  "§2.1-1",
-                                           "title":  "系统与环境 等 12 个知识点",
+                                           "title":  "系统与环境 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -2268,7 +2368,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "封闭系统热力学第一定律的数学形式",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章 热力学第一定律",
+                                           "code":  "§2.2-3",
+                                           "title":  "焦耳实验 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.2-3",
@@ -2303,17 +2413,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "摩尔定容热容（Cv,m）",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第二章 热力学第一定律",
-                                           "code":  "§2.4-2",
-                                           "title":  "摩尔定压热容（Cp,m） 等 13 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.4-2",
@@ -2327,7 +2427,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "Cp,m与Cv,m的关系",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章 热力学第一定律",
+                                           "code":  "§2.4-4",
+                                           "title":  "Cv,m（Cp,m）随T的变化 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.4-4",
@@ -2390,7 +2500,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "摩尔反应焓",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章 热力学第一定律",
+                                           "code":  "§2.7-3",
+                                           "title":  "标准摩尔反应焓 等 8 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.7-3",
@@ -2404,17 +2524,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "Qv与Qp的关系",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第二章 热力学第一定律",
-                                           "code":  "§2.8-1",
-                                           "title":  "标准摩尔生成焓 等 13 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.8-1",
@@ -2456,7 +2566,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "可逆过程",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章 热力学第一定律",
+                                           "code":  "§2.10-2",
+                                           "title":  "可逆体积功的计算 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章 热力学第一定律",
                                                                 "code":  "§2.10-2",
@@ -2511,7 +2631,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第三章 热力学第二定律",
                                            "code":  "§3.1-1",
-                                           "title":  "自发过程 等 12 个知识点",
+                                           "title":  "自发过程 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -2564,7 +2684,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "克劳修斯不等式",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第三章 热力学第二定律",
+                                           "code":  "§3.3-3",
+                                           "title":  "熵增原理 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第三章 热力学第二定律",
                                                                 "code":  "§3.3-3",
@@ -2599,17 +2729,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "热力学第三定律",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第三章 热力学第二定律",
-                                           "code":  "§3.5-2",
-                                           "title":  "规定熵与标准熵 等 12 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第三章 热力学第二定律",
                                                                 "code":  "§3.5-2",
@@ -2623,7 +2743,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "标准摩尔反应熵",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第三章 热力学第二定律",
+                                           "code":  "§3.6-1",
+                                           "title":  "亥姆霍兹函数 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第三章 热力学第二定律",
                                                                 "code":  "§3.6-1",
@@ -2672,7 +2802,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "其他重要的热力学关系式",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第三章 热力学第二定律",
+                                           "code":  "§3.8-1",
+                                           "title":  "克拉佩龙方程 等 3 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第三章 热力学第二定律",
                                                                 "code":  "§3.8-1",
@@ -2699,7 +2839,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第四章 多组分系统热力学",
                                            "code":  "§4.1-1",
-                                           "title":  "问题的提出 等 17 个知识点",
+                                           "title":  "问题的提出 等 9 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -2766,7 +2906,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "化学势判据及应用举例",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第四章 多组分系统热力学",
+                                           "code":  "§4.3-1",
+                                           "title":  "纯理想气体的化学势 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第四章 多组分系统热力学",
                                                                 "code":  "§4.3-1",
@@ -2822,24 +2972,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "亨利定律",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第四章 多组分系统热力学",
-                                           "code":  "§4.5-3",
-                                           "title":  "拉乌尔定律和亨利定律的微观解释（选学） 等 17 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第四章 多组分系统热力学",
                                                                 "code":  "§4.5-3",
                                                                 "title":  "拉乌尔定律和亨利定律的微观解释（选学）",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第四章 多组分系统热力学",
+                                           "code":  "§4.5-4",
+                                           "title":  "拉乌尔定律与亨利定律的对比 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第四章 多组分系统热力学",
                                                                 "code":  "§4.5-4",
@@ -2902,7 +3052,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "真实液态混合物",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第四章 多组分系统热力学",
+                                           "code":  "§4.8-2",
+                                           "title":  "真实溶液 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第四章 多组分系统热力学",
                                                                 "code":  "§4.8-2",
@@ -2957,7 +3117,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第五章 化学平衡",
                                            "code":  "§5.1",
-                                           "title":  "化学反应的方向及平衡条件 等 20 个知识点",
+                                           "title":  "化学反应的方向及平衡条件 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -3017,7 +3177,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "K的实验测定及平衡组成的计算",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第五章 化学平衡",
+                                           "code":  "§5.4-1",
+                                           "title":  "范托夫方程 等 12 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第五章 化学平衡",
                                                                 "code":  "§5.4-1",
@@ -3107,7 +3277,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第六章 相平衡",
                                            "code":  "§6.1-1",
-                                           "title":  "基本概念 等 14 个知识点",
+                                           "title":  "基本概念 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -3167,7 +3337,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "温度-组成图",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第六章 相平衡",
+                                           "code":  "§6.4-1",
+                                           "title":  "压力-组成图 等 10 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第六章 相平衡",
                                                                 "code":  "§6.4-1",
@@ -3209,17 +3389,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "共轭溶液的饱和蒸气压",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "第六章 相平衡",
-                                           "code":  "§6.6-3",
-                                           "title":  "部分互溶系统的温度-组成图 等 14 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "第六章 相平衡",
                                                                 "code":  "§6.6-3",
@@ -3247,7 +3417,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "热分析法",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第六章 相平衡",
+                                           "code":  "§6.7-3",
+                                           "title":  "溶解度法 等 10 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第六章 相平衡",
                                                                 "code":  "§6.7-3",
@@ -3334,12 +3514,13 @@ window.XUEJI_CATALOG = {
                          "examWeight":  "high",
                          "units":  [
                                        {
-                                           "chapter":  "绪论（1 学时）",
-                                           "code":  "01",
-                                           "title":  "人体解剖学的定义和地位 等 7 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
+                                           "chapter":  "背诵手册 p.1-3",
+                                           "code":  "p.1-3",
+                                           "title":  "绪论与方位术语",
+                                           "size":  "deep",
+                                           "minutes":  60,
                                            "importance":  "core",
+                                           "pages":  "1-3",
                                            "children":  [
                                                             {
                                                                 "chapter":  "绪论（1 学时）",
@@ -3389,17 +3570,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "学习人体解剖学的基本观察和方法",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "运动系统（13 学时）",
-                                           "code":  "01",
-                                           "title":  "运动系统的组成 等 25 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "01",
@@ -3427,7 +3598,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "骨的形态",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.4-6",
+                                           "code":  "p.4-6",
+                                           "title":  "运动系统总论与骨学总论",
+                                           "size":  "deep",
+                                           "minutes":  60,
+                                           "importance":  "core",
+                                           "pages":  "4-6",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "02",
@@ -3504,7 +3686,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "各部椎骨的特征",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.7-8",
+                                           "code":  "p.7-8",
+                                           "title":  "躯干骨",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "7-8",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "03",
@@ -3574,24 +3767,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "椎间孔的位置和组成",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "运动系统（13 学时）",
-                                           "code":  "13",
-                                           "title":  "胸骨的位置、形态和分部 等 26 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "13",
                                                                 "title":  "胸骨的位置、形态和分部",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.9-10",
+                                           "code":  "p.9-10",
+                                           "title":  "脊柱、胸廓与肋",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "9-10",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "14",
@@ -3668,7 +3862,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "颅顶和颅窝的组成",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.11-12",
+                                           "code":  "p.11-12",
+                                           "title":  "颅及其连结",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "11-12",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "08",
@@ -3745,7 +3950,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "掌指关节和指间关节的位置、组成和功能",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.13-14",
+                                           "code":  "p.13-14",
+                                           "title":  "上肢骨及其连结",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "13-14",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "01",
@@ -3766,17 +3982,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "股骨、胫骨、腓骨的形态、位置、重要标志",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "运动系统（13 学时）",
-                                           "code":  "04",
-                                           "title":  "髋关节的组成、形态、结构特点及主要运动 等 25 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "04",
@@ -3832,7 +4038,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "骨盆的性别差异",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.15-17",
+                                           "code":  "p.15-17",
+                                           "title":  "下肢骨、骨盆与足弓",
+                                           "size":  "deep",
+                                           "minutes":  60,
+                                           "importance":  "core",
+                                           "pages":  "15-17",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "12",
@@ -3909,7 +4126,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "三角肌的形态、起止及功能",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.18-19",
+                                           "code":  "p.18-19",
+                                           "title":  "肌学总论与肌的辅助结构",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "18-19",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "02",
@@ -3951,17 +4179,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "臂肌的分群、组成和功能",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "运动系统（13 学时）",
-                                           "code":  "08",
-                                           "title":  "髋前群肌的起止、位置和作用 等 26 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "08",
@@ -3996,7 +4214,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "手腱纤维鞘、腱滑膜鞘、滑膜囊",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.20-21",
+                                           "code":  "p.20-21",
+                                           "title":  "躯干肌与腹肌",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "20-21",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "01",
@@ -4073,7 +4302,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "腹内、外斜肌、腹横肌的层次排列、纤维方向、主要附着和功能",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.22-23",
+                                           "code":  "p.22-23",
+                                           "title":  "头肌与上肢肌",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "22-23",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "运动系统（13 学时）",
                                                                 "code":  "12",
@@ -4143,24 +4383,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "腹部浅筋膜的配布和特点",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "内脏学（10 学时）",
-                                           "code":  "01",
-                                           "title":  "内脏的概念 等 26 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "01",
                                                                 "title":  "内脏的概念",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.24-25",
+                                           "code":  "p.24-25",
+                                           "title":  "下肢肌",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "24-25",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "02",
@@ -4237,7 +4478,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "咽鼓管咽口的位置",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.26-27",
+                                           "code":  "p.26-27",
+                                           "title":  "内脏总论与腹部分区",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "26-27",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "08",
@@ -4314,7 +4566,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "肝门及出入肝门的重要结构",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.28-29",
+                                           "code":  "p.28-29",
+                                           "title":  "口腔、咽与食管",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "28-29",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "19",
@@ -4335,17 +4598,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "胰的形态、位置和分部",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "内脏学（10 学时）",
-                                           "code":  "22",
-                                           "title":  "腹膜壁层、脏层和腹膜腔的概念 等 26 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "22",
@@ -4401,7 +4654,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "腹膜的构造与机能",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.30-31",
+                                           "code":  "p.30-31",
+                                           "title":  "胃、小肠与大肠",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "basic",
+                                           "pages":  "30-31",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "30",
@@ -4478,7 +4742,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "大、小网膜的位置和分布，大网膜的构成和机能",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.32-33",
+                                           "code":  "p.32-33",
+                                           "title":  "肝、胆道与胰",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "32-33",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "41",
@@ -4527,17 +4802,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "左、右主支气管的走行方向、口径和夹角",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "内脏学（10 学时）",
-                                           "code":  "07",
-                                           "title":  "肺的形态、位置和分叶 等 26 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "07",
@@ -4565,7 +4830,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "胸膜反折线的体表投影",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.34-35",
+                                           "code":  "p.34-35",
+                                           "title":  "腹膜与呼吸系统总论",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "34-35",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "11",
@@ -4642,7 +4918,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "肾门、肾蒂的概念",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.36-37",
+                                           "code":  "p.36-37",
+                                           "title":  "喉、气管、肺与胸膜",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "36-37",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "04",
@@ -4723,12 +5010,13 @@ window.XUEJI_CATALOG = {
                                                         ]
                                        },
                                        {
-                                           "chapter":  "内脏学（10 学时）",
-                                           "code":  "01",
-                                           "title":  "男性生殖器的组成和机能 等 26 个知识点",
+                                           "chapter":  "背诵手册 p.38-39",
+                                           "code":  "p.38-39",
+                                           "title":  "呼吸系统易混点与泌尿系统总论",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
+                                           "pages":  "38-39",
                                            "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
@@ -4806,7 +5094,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "阴茎的分部及构造",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.40-41",
+                                           "code":  "p.40-41",
+                                           "title":  "肾、输尿管与膀胱",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "40-41",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "01",
@@ -4883,7 +5182,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "女性外生殖器的各结构的名称",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.42-43",
+                                           "code":  "p.42-43",
+                                           "title":  "男性生殖系统",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "42-43",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "内脏学（10 学时）",
                                                                 "code":  "01",
@@ -4911,17 +5221,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "盆膈的概念",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "脉管系（14 学时）",
-                                           "code":  "01",
-                                           "title":  "脉管系的组成和机能 等 24 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "01",
@@ -4970,7 +5270,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "心大、中、小静脉的位置",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.44-45",
+                                           "code":  "p.44-45",
+                                           "title":  "女性生殖、会阴与心血管总论",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "44-45",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "05",
@@ -5047,7 +5358,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "胸主动脉的起止、行程和主要分支",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.46-47",
+                                           "code":  "p.46-47",
+                                           "title":  "心的结构、瓣膜与传导系",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "46-47",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "07",
@@ -5089,17 +5411,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "髂外动脉的行程和分支",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "脉管系（14 学时）",
-                                           "code":  "13",
-                                           "title":  "上肢动脉干的体表投影 等 24 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "13",
@@ -5134,7 +5446,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "颈外动脉的行程位置、分支和分布区",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.48-49",
+                                           "code":  "p.48-49",
+                                           "title":  "冠脉、心包与动脉总论",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "basic",
+                                           "pages":  "48-49",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "18",
@@ -5211,7 +5534,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "肋间后动脉的数目、行程和分布",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.50-51",
+                                           "code":  "p.50-51",
+                                           "title":  "主动脉与主要动脉分支",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "50-51",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "29",
@@ -5267,17 +5601,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "门腔静脉的主要交通部位、途径和临床意义",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "脉管系（14 学时）",
-                                           "code":  "08",
-                                           "title":  "无名静脉的位置与属支 等 24 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "08",
@@ -5298,7 +5622,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "锁骨下静脉的起止、位置；颈外静脉的位置和收纳区",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.52-53",
+                                           "code":  "p.52-53",
+                                           "title":  "静脉与门静脉系",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "52-53",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "11",
@@ -5375,7 +5710,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "右淋巴导管的组成",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.54-55",
+                                           "code":  "p.54-55",
+                                           "title":  "淋巴系",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "54-55",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "脉管系（14 学时）",
                                                                 "code":  "04",
@@ -5445,24 +5791,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "脾的韧带",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "01",
-                                           "title":  "神经系的组成、分部和机能 等 22 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "01",
                                                                 "title":  "神经系的组成、分部和机能",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.56-57",
+                                           "code":  "p.56-57",
+                                           "title":  "神经系总论与神经元",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "56-57",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "02",
@@ -5539,7 +5886,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "正中神经、尺神经、腋神经、肌皮神经的起止、性质、行程和分布",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.58-59",
+                                           "code":  "p.58-59",
+                                           "title":  "脊神经与臂丛",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "58-59",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "08",
@@ -5609,24 +5967,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "胫神经的主要行程和支配的肌群",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "18",
-                                           "title":  "腓总神经的主要行程及所支配的肌群 等 23 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "18",
                                                                 "title":  "腓总神经的主要行程及所支配的肌群",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.60-61",
+                                           "code":  "p.60-61",
+                                           "title":  "腰骶丛与脑神经",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "60-61",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "19",
@@ -5703,7 +6062,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "内脏运动神经的分布区",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.62-63",
+                                           "code":  "p.62-63",
+                                           "title":  "脑神经重点与内脏神经",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "62-63",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "07",
@@ -5784,12 +6154,13 @@ window.XUEJI_CATALOG = {
                                                         ]
                                        },
                                        {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "06",
-                                           "title":  "展神经的颅内位置、支配的肌 等 23 个知识点",
+                                           "chapter":  "背诵手册 p.64-65",
+                                           "code":  "p.64-65",
+                                           "title":  "交感副交感与脊髓",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
+                                           "pages":  "64-65",
                                            "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
@@ -5867,7 +6238,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "混合性脑神经的分支、行程和分布",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.66-67",
+                                           "code":  "p.66-67",
+                                           "title":  "脑干",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "66-67",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "17",
@@ -5944,24 +6326,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "脊髓横切面的灰、白质配布",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.68-69",
+                                           "code":  "p.68-69",
+                                           "title":  "小脑、间脑与端脑",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "68-69",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "04",
                                                                 "title":  "前角运动神经元的位置和机能",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "05",
-                                           "title":  "薄束、楔束的位置和机能 等 22 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "05",
@@ -6031,7 +6414,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "前角 α、γ、Rehshaw 细胞性质",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.70-71",
+                                           "code":  "p.70-71",
+                                           "title":  "感觉与视觉传导通路",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "70-71",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "15",
@@ -6108,24 +6502,25 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "大脑半球的分叶，主要的沟、回",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.72-73",
+                                           "code":  "p.72-73",
+                                           "title":  "锥体系、瘫痪与被膜",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "72-73",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "11",
                                                                 "title":  "基底神经节的位置、组成",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "12",
-                                           "title":  "内囊的位置、分部 等 23 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "12",
@@ -6195,7 +6590,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "脑干白质传导束的性质、位置、起止和交叉特点",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.74-75",
+                                           "code":  "p.74-75",
+                                           "title":  "脑脊液循环与脑血管",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "74-75",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "22",
@@ -6272,7 +6678,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "皮质核束的起源、行程、通过内囊的部位及对脑神经运动核的控制与损伤后表现",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.76-77",
+                                           "code":  "p.76-77",
+                                           "title":  "视器",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "76-77",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "05",
@@ -6286,17 +6703,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "皮质脊髓束的起源、行程、经内囊和脑干各段的位置、纤维交叉和终止",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "神经系统（21 学时）",
-                                           "code":  "07",
-                                           "title":  "上、下运动神经元的概念及损伤后的不同表现 等 23 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "07",
@@ -6359,7 +6766,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "硬脊膜、蛛网膜、软脊膜的位置、结构特点",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.78-79",
+                                           "code":  "p.78-79",
+                                           "title":  "耳与内分泌总论",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "78-79",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "02",
@@ -6436,7 +6854,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "椎动脉和基底动脉的行程及分布区",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.80-81",
+                                           "code":  "p.80-81",
+                                           "title":  "内分泌腺",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "80-81",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "神经系统（21 学时）",
                                                                 "code":  "13",
@@ -6457,17 +6886,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "硬脊膜、蛛网膜、软脊膜的机能意义",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "感觉器（4 学时）",
-                                           "code":  "01",
-                                           "title":  "视器的组成 等 25 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "感觉器（4 学时）",
                                                                 "code":  "01",
@@ -6523,7 +6942,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "眼外肌的配布",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.82-83",
+                                           "code":  "p.82-83",
+                                           "title":  "必背数字与易混对比",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "pages":  "82-83",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "感觉器（4 学时）",
                                                                 "code":  "09",
@@ -6600,7 +7030,18 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "声波的传导途径",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "背诵手册 p.84-84",
+                                           "code":  "p.84-84",
+                                           "title":  "考前14天计划与应试提示",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "core",
+                                           "pages":  "84-84",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "感觉器（4 学时）",
                                                                 "code":  "08",
@@ -6642,17 +7083,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "内耳各部的位置，位听感受器的位置",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "内分泌系（1 学时）",
-                                           "code":  "01",
-                                           "title":  "内分泌腺的概念、结构特点 等 6 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "内分泌系（1 学时）",
                                                                 "code":  "01",
@@ -6713,7 +7144,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第一章  概率论基础知识",
                                            "code":  "1.1",
-                                           "title":  "样本空间与随机事件 等 19 个知识点",
+                                           "title":  "样本空间与随机事件 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -6773,7 +7204,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "等可能概型",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第一章  概率论基础知识",
+                                           "code":  "1.3.1",
+                                           "title":  "古典概型 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第一章  概率论基础知识",
                                                                 "code":  "1.3.1",
@@ -6822,7 +7263,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "事件的独立性及伯努利概型",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第一章  概率论基础知识",
+                                           "code":  "1.5.1",
+                                           "title":  "事件的独立性 等 4 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第一章  概率论基础知识",
                                                                 "code":  "1.5.1",
@@ -6856,7 +7307,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二章  随机变量及其分布",
                                            "code":  "2.1",
-                                           "title":  "随机变量及其分布函数 等 12 个知识点",
+                                           "title":  "随机变量及其分布函数 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -6909,7 +7360,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "连续型随机变量及其分布",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章  随机变量及其分布",
+                                           "code":  "2.3.1",
+                                           "title":  "连续型随机变量及其概率密度函数 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章  随机变量及其分布",
                                                                 "code":  "2.3.1",
@@ -6950,7 +7411,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第三章  多维随机变量及其分布",
                                            "code":  "3.1",
-                                           "title":  "二维随机变量及其分布函数 等 17 个知识点",
+                                           "title":  "二维随机变量及其分布函数 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7003,7 +7464,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "二维离散型随机变量的边缘分布及独立性",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第三章  多维随机变量及其分布",
+                                           "code":  "3.2.3",
+                                           "title":  "二维连续型随机变量的边缘密度及独立性 等 10 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第三章  多维随机变量及其分布",
                                                                 "code":  "3.2.3",
@@ -7079,7 +7550,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第四章  随机变量的数字特征",
                                            "code":  "4.1",
-                                           "title":  "数学期望 等 13 个知识点",
+                                           "title":  "数学期望 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7132,7 +7603,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "方差的性质",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第四章  随机变量的数字特征",
+                                           "code":  "4.2.3",
+                                           "title":  "变异系数、矩及中心矩 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第四章  随机变量的数字特征",
                                                                 "code":  "4.2.3",
@@ -7284,7 +7765,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第七章  数理统计的基础知识",
                                            "code":  "7.1",
-                                           "title":  "总体与样本 等 11 个知识点",
+                                           "title":  "总体与样本 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7337,7 +7818,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "统计量和抽样分布定理",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第七章  数理统计的基础知识",
+                                           "code":  "7.3.1",
+                                           "title":  "统计量 等 4 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第七章  数理统计的基础知识",
                                                                 "code":  "7.3.1",
@@ -7371,7 +7862,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第八章  参数估计",
                                            "code":  "8.1",
-                                           "title":  "点估计 等 16 个知识点",
+                                           "title":  "点估计 等 9 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7438,7 +7929,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "区间估计",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第八章  参数估计",
+                                           "code":  "8.3.1",
+                                           "title":  "置信区间 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第八章  参数估计",
                                                                 "code":  "8.3.1",
@@ -7493,7 +7994,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第九章  假设检验",
                                            "code":  "9.1",
-                                           "title":  "假设检验的基本概念 等 12 个知识点",
+                                           "title":  "假设检验的基本概念 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7546,7 +8047,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "一个正态总体下参数的假设检验",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第九章  假设检验",
+                                           "code":  "9.2.2",
+                                           "title":  "两个正态总体下参数的假设检验 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第九章  假设检验",
                                                                 "code":  "9.2.2",
@@ -7587,7 +8098,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第十章  线性回归分析和方差分析",
                                            "code":  "10.1",
-                                           "title":  "线性回归分析 等 17 个知识点",
+                                           "title":  "线性回归分析 等 8 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7647,7 +8158,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "单因素试验的方差分析模型",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第十章  线性回归分析和方差分析",
+                                           "code":  "10.2.2",
+                                           "title":  "方差分析的原理和方法 等 9 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第十章  线性回归分析和方差分析",
                                                                 "code":  "10.2.2",
@@ -7774,7 +8295,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第一章　世界的物质性及其发展规律",
                                            "code":  "一、",
-                                           "title":  "物质及其存在方式 等 9 个知识点",
+                                           "title":  "物质及其存在方式 等 6 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7820,7 +8341,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "量变质变规律和否定之否定规律",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第一章　世界的物质性及其发展规律",
+                                           "code":  "四、",
+                                           "title":  "联系和发展的基本环节 等 3 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第一章　世界的物质性及其发展规律",
                                                                 "code":  "四、",
@@ -7847,7 +8378,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第二章　实践与认识及其发展规律",
                                            "code":  "一、",
-                                           "title":  "科学的实践观及其意义 等 10 个知识点",
+                                           "title":  "科学的实践观及其意义 等 6 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7893,7 +8424,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "真理的检验标准",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第二章　实践与认识及其发展规律",
+                                           "code":  "三、",
+                                           "title":  "真理与价值的辩证统一 等 4 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第二章　实践与认识及其发展规律",
                                                                 "code":  "三、",
@@ -7927,7 +8468,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第三章　人类社会及其发展规律",
                                            "code":  "一、",
-                                           "title":  "社会存在与社会意识 等 12 个知识点",
+                                           "title":  "社会存在与社会意识 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -7980,7 +8521,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "阶级斗争、社会革命在社会发展中的作用",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第三章　人类社会及其发展规律",
+                                           "code":  "三、",
+                                           "title":  "科学技术在社会发展中的作用 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第三章　人类社会及其发展规律",
                                                                 "code":  "三、",
@@ -8021,7 +8572,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第四章　资本主义的本质及规律",
                                            "code":  "一、",
-                                           "title":  "商品经济的形成和发展 等 10 个知识点",
+                                           "title":  "商品经济的形成和发展 等 6 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -8067,7 +8618,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "劳动力成为商品与货币转化为资本",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第四章　资本主义的本质及规律",
+                                           "code":  "三、",
+                                           "title":  "生产剩余价值是资本主义生产方式的绝对规律 等 4 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第四章　资本主义的本质及规律",
                                                                 "code":  "三、",
@@ -8167,7 +8728,7 @@ window.XUEJI_CATALOG = {
                                        {
                                            "chapter":  "第六章　社会主义的发展及其规律",
                                            "code":  "一、",
-                                           "title":  "社会主义从空想到科学 等 9 个知识点",
+                                           "title":  "社会主义从空想到科学 等 7 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -8220,7 +8781,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "社会主义建设过程的长期性",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "第六章　社会主义的发展及其规律",
+                                           "code":  "二、",
+                                           "title":  "社会主义发展道路的多样性 等 2 个知识点",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "important",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "第六章　社会主义的发展及其规律",
                                                                 "code":  "二、",
@@ -8303,9 +8874,9 @@ window.XUEJI_CATALOG = {
                          "examWeight":  "low",
                          "units":  [
                                        {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 1/12",
-                                           "title":  "马克思主义中国化时代化的历史必然性与理论逻辑 等 10 个知识点",
+                                           "chapter":  "未分组",
+                                           "code":  "0-1",
+                                           "title":  "马克思主义中国化时代化的历史必然性与理论逻辑 等 6 个知识点",
                                            "size":  "large",
                                            "minutes":  40,
                                            "importance":  "core",
@@ -8351,7 +8922,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "本课程的逻辑体系与学习方法",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块一  新时代坚持和发展中国特色社会主义",
+                                           "code":  "1-1",
+                                           "title":  "中国特色社会主义进入新时代的基本依据与标志 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块一  新时代坚持和发展中国特色社会主义",
                                                                 "code":  "1-1",
@@ -8379,17 +8960,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "“四个伟大”：伟大斗争、伟大工程、伟大事业、伟大梦想",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 2/12",
-                                           "title":  "道路自信、理论自信、制度自信、文化自信 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块一  新时代坚持和发展中国特色社会主义",
                                                                 "code":  "1-5",
@@ -8403,7 +8974,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "科学社会主义在二十一世纪的中国焕发生机活力",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块二  以中国式现代化全面推进中华民族伟大复兴",
+                                           "code":  "2-1",
+                                           "title":  "中国式现代化的科学内涵（人口规模巨大、全体人民共同富裕、物质文明和精神文明相协调、人与自然和谐共生、走和平发展道路） 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块二  以中国式现代化全面推进中华民族伟大复兴",
                                                                 "code":  "2-1",
@@ -8445,7 +9026,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "中国式现代化与西方现代化的比较",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块三  坚持党的全面领导",
+                                           "code":  "3-1",
+                                           "title":  "党的领导是中国特色社会主义最本质的特征、最大优势 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块三  坚持党的全面领导",
                                                                 "code":  "3-1",
@@ -8459,17 +9050,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "“两个确立”的决定性意义与“两个维护”",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 3/12",
-                                           "title":  "维护党中央权威和集中统一领导的制度体系 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块三  坚持党的全面领导",
                                                                 "code":  "3-3",
@@ -8497,7 +9078,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "党的领导、人民当家作主、依法治国有机统一",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块四  坚持以人民为中心",
+                                           "code":  "4-1",
+                                           "title":  "人民至上是中国共产党的根本立场 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块四  坚持以人民为中心",
                                                                 "code":  "4-1",
@@ -8532,24 +9123,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "坚持人民主体地位与尊重人民首创精神",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块五  全面深化改革开放",
+                                           "code":  "5-1",
+                                           "title":  "改革开放是决定当代中国命运的关键一招 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块五  全面深化改革开放",
                                                                 "code":  "5-1",
                                                                 "title":  "改革开放是决定当代中国命运的关键一招",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 4/12",
-                                           "title":  "全面深化改革的总目标：完善和发展中国特色社会主义制度、推进国家治理体系和治理能力现代化 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块五  全面深化改革开放",
                                                                 "code":  "5-2",
@@ -8584,7 +9175,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "新时代全面深化改革开放的阶段性特征",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块六  推动高质量发展",
+                                           "code":  "6-1",
+                                           "title":  "新发展理念：创新、协调、绿色、开放、共享 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块六  推动高质量发展",
                                                                 "code":  "6-1",
@@ -8619,17 +9220,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "供给侧结构性改革与扩大内需战略有机结合",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 5/12",
-                                           "title":  "发展新质生产力 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块六  推动高质量发展",
                                                                 "code":  "6-6",
@@ -8643,7 +9234,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "制造强国、质量强国、航天强国、交通强国、网络强国、数字中国",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块七  社会主义现代化建设的教育、科技、人才战略",
+                                           "code":  "7-1",
+                                           "title":  "教育、科技、人才是全面建设社会主义现代化国家的基础性、战略性支撑 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块七  社会主义现代化建设的教育、科技、人才战略",
                                                                 "code":  "7-1",
@@ -8685,7 +9286,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "新型举国体制与国家创新体系",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块八  发展全过程人民民主",
+                                           "code":  "8-1",
+                                           "title":  "全过程人民民主是社会主义民主政治的本质属性 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块八  发展全过程人民民主",
                                                                 "code":  "8-1",
@@ -8699,17 +9310,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "人民当家作主的制度体系（根本政治制度与基本政治制度）",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 6/12",
-                                           "title":  "社会主义协商民主与人民政协专门协商机构 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块八  发展全过程人民民主",
                                                                 "code":  "8-3",
@@ -8737,7 +9338,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "坚定不移走中国特色社会主义政治发展道路",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块九  为什么要坚持法治",
+                                           "code":  "9-1",
+                                           "title":  "法治是人类政治文明的重要成果与治国理政的基本方式 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块九  为什么要坚持法治",
                                                                 "code":  "9-1",
@@ -8772,24 +9383,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "全面依法治国是“四个全面”战略布局的重要组成部分",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十  全面依法治国",
+                                           "code":  "10-1",
+                                           "title":  "全面依法治国总目标：建设中国特色社会主义法治体系、建设社会主义法治国家 等 8 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十  全面依法治国",
                                                                 "code":  "10-1",
                                                                 "title":  "全面依法治国总目标：建设中国特色社会主义法治体系、建设社会主义法治国家",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 7/12",
-                                           "title":  "坚持依宪治国、依宪执政（宪法是根本法） 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十  全面依法治国",
                                                                 "code":  "10-2",
@@ -8838,7 +9449,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "加强涉外法治工作与涉外法律法规体系",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十一  建设社会主义文化强国",
+                                           "code":  "11-1",
+                                           "title":  "马克思主义在意识形态领域指导地位的根本制度 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十一  建设社会主义文化强国",
                                                                 "code":  "11-1",
@@ -8859,17 +9480,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "“两个结合”，特别是同中华优秀传统文化相结合",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 8/12",
-                                           "title":  "文化自信与中华优秀传统文化创造性转化、创新性发展 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十一  建设社会主义文化强国",
                                                                 "code":  "11-4",
@@ -8897,7 +9508,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "讲好中国故事与国际传播能力建设",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十二  以保障和改善民生为重点加强社会建设",
+                                           "code":  "12-1",
+                                           "title":  "在发展中保障和改善民生 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十二  以保障和改善民生为重点加强社会建设",
                                                                 "code":  "12-1",
@@ -8939,24 +9560,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "共建共治共享的社会治理制度与社会治理共同体",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 9/12",
-                                           "title":  "基层治理体系与城乡社区治理 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十二  以保障和改善民生为重点加强社会建设",
                                                                 "code":  "12-7",
                                                                 "title":  "基层治理体系与城乡社区治理",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十三  建设社会主义生态文明",
+                                           "code":  "13-1",
+                                           "title":  "绿水青山就是金山银山理念 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十三  建设社会主义生态文明",
                                                                 "code":  "13-1",
@@ -9005,7 +9626,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "全球环境治理与生物多样性保护",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十四  维护和塑造国家安全",
+                                           "code":  "14-1",
+                                           "title":  "总体国家安全观的核心要义 等 5 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十四  维护和塑造国家安全",
                                                                 "code":  "14-1",
@@ -9019,17 +9650,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "统筹发展和安全（发展是安全的基础、安全是发展的条件）",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 10/12",
-                                           "title":  "以人民安全为宗旨、以政治安全为根本、以国家利益至上为准则 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十四  维护和塑造国家安全",
                                                                 "code":  "14-3",
@@ -9050,7 +9671,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "防范化解重大风险与应对风险挑战的能力",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十五  建设巩固国防和强大人民军队",
+                                           "code":  "15-1",
+                                           "title":  "党在新时代的强军目标（听党话、能打胜仗、作风优良） 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十五  建设巩固国防和强大人民军队",
                                                                 "code":  "15-1",
@@ -9092,24 +9723,24 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "新时代军事战略方针与实战化军事训练",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十六  坚持“一国两制”和推进祖国完全统一",
+                                           "code":  "16-1",
+                                           "title":  "“一国两制”是中国特色社会主义的伟大创举、最佳制度安排 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十六  坚持“一国两制”和推进祖国完全统一",
                                                                 "code":  "16-1",
                                                                 "title":  "“一国两制”是中国特色社会主义的伟大创举、最佳制度安排",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 11/12",
-                                           "title":  "“一国”是实行“两制”的前提和基础 等 10 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十六  坚持“一国两制”和推进祖国完全统一",
                                                                 "code":  "16-2",
@@ -9151,7 +9782,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "实现祖国完全统一是大势所趋、民心所向",
                                                                 "stars":  1,
                                                                 "requirement":  "记忆"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十七  中国特色大国外交和推动构建人类命运共同体",
+                                           "code":  "17-1",
+                                           "title":  "构建人类命运共同体的科学内涵与实践路径 等 7 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十七  中国特色大国外交和推动构建人类命运共同体",
                                                                 "code":  "17-1",
@@ -9179,17 +9820,7 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "全球发展倡议、全球安全倡议、全球文明倡议",
                                                                 "stars":  3,
                                                                 "requirement":  "掌握"
-                                                            }
-                                                        ]
-                                       },
-                                       {
-                                           "chapter":  "跨模块复习",
-                                           "code":  "复习块 12/12",
-                                           "title":  "推动构建新型国际关系（相互尊重、公平正义、合作共赢） 等 11 个知识点",
-                                           "size":  "large",
-                                           "minutes":  40,
-                                           "importance":  "core",
-                                           "children":  [
+                                                            },
                                                             {
                                                                 "chapter":  "模块十七  中国特色大国外交和推动构建人类命运共同体",
                                                                 "code":  "17-5",
@@ -9210,7 +9841,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "真正的多边主义与全球治理体系变革",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十八  全面从严治党",
+                                           "code":  "18-1",
+                                           "title":  "全面从严治党是党永葆生机活力、走好新的赶考之路的必由之路 等 6 个知识点",
+                                           "size":  "large",
+                                           "minutes":  40,
+                                           "importance":  "core",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十八  全面从严治党",
                                                                 "code":  "18-1",
@@ -9252,7 +9893,17 @@ window.XUEJI_CATALOG = {
                                                                 "title":  "新时代党的组织路线与高素质干部队伍",
                                                                 "stars":  2,
                                                                 "requirement":  "理解"
-                                                            },
+                                                            }
+                                                        ]
+                                       },
+                                       {
+                                           "chapter":  "模块十八  全面从严治党",
+                                           "code":  "18-7",
+                                           "title":  "思想建党和制度治党同向发力 等 2 个知识点",
+                                           "size":  "small",
+                                           "minutes":  30,
+                                           "importance":  "important",
+                                           "children":  [
                                                             {
                                                                 "chapter":  "模块十八  全面从严治党",
                                                                 "code":  "18-7",
