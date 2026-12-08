@@ -88,7 +88,10 @@ foreach ($marker in @(
   'data-form="complete-task"',
   'data-form="upload-files"',
   'data-form="planner-settings"',
-  'data-action="generate-plan"'
+  'data-form="quick-add"',
+  'data-form="quick-task-confirm"',
+  'data-action="calendar-select-date"',
+  'scheduledDate'
 )) {
   if (-not $scriptText.Contains($marker)) {
     throw "Expected workflow is missing: $marker"

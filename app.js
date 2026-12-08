@@ -46,6 +46,8 @@
     subjectFilter: "all",
     recordFilter: "all",
     recordQuery: "",
+    calendarMonth: localDateKey().slice(0, 7),
+    selectedCalendarDate: localDateKey(),
     activeModal: null,
     activeFileUrl: null,
     installPrompt: null,
@@ -149,6 +151,226 @@
       day: "numeric",
       weekday: "long"
     }).format(new Date());
+  }
+
+  function timeToMinutes(value) {
+    if (!value) return null;
+    const [hour, minute] = value.split(":").map(Number);
+    if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+    return hour * 60 + minute;
+  }
+
+  function minutesToTime(totalMinutes) {
+    const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+    return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(
+      normalized % 60
+    ).padStart(2, "0")}`;
+  }
+
+  function matchOwnerFromText(text) {
+    const ownerRules = [
+      { pattern: /(有机化学|有机)/, type: "subject", id: "organic" },
+      { pattern: /(物理化学|物化)/, type: "subject", id: "physical" },
+      { pattern: /(系统解剖学|解剖学|系解)/, type: "subject", id: "anatomy" },
+      { pattern: /(概率论与数理统计|概率统计|概统|概率)/, type: "subject", id: "probability" },
+      { pattern: /(马克思主义|马原)/, type: "subject", id: "marxism" },
+      { pattern: /(习近平新时代中国特色社会主义思想|习概|新时代)/, type: "subject", id: "xi-thought" },
+      { pattern: /(英语|六级|CET)/i, type: "subject", id: "english" },
+      { pattern: /(日语|N3|JLPT)/i, type: "subject", id: "japanese" },
+      { pattern: /(大创)/, type: "project", id: "dachuang" },
+      { pattern: /(商学院竞赛|商赛|竞赛)/, type: "project", id: "business" }
+    ];
+    return ownerRules.find((rule) => rule.pattern.test(text)) || {
+      type: "subject",
+      id: "general"
+    };
+  }
+
+  function parseChineseNumber(value) {
+    const text = String(value || "").trim();
+    if (/^\d+$/.test(text)) return Number(text);
+    const digits = {
+      零: 0,
+      一: 1,
+      二: 2,
+      两: 2,
+      三: 3,
+      四: 4,
+      五: 5,
+      六: 6,
+      七: 7,
+      八: 8,
+      九: 9
+    };
+    if (text === "十") return 10;
+    if (text.includes("十")) {
+      const [tens, ones] = text.split("十");
+      return (digits[tens] || 1) * 10 + (ones ? digits[ones] || 0 : 0);
+    }
+    return digits[text] ?? Number.NaN;
+  }
+
+  function parseQuickTask(text, defaultDate = localDateKey()) {
+    const original = String(text || "").trim();
+    let working = original;
+    const consumed = [];
+    const consume = (regex) => {
+      const match = working.match(regex);
+      if (match?.[0]) {
+        consumed.push(match[0]);
+        working = working.replace(match[0], " ");
+      }
+      return match;
+    };
+
+    let recurrenceType = null;
+    let recurrenceWeekday = null;
+    const recurrenceDaily = consume(/每(?:天|日)/);
+    if (recurrenceDaily) recurrenceType = "daily";
+    const recurrenceWeekly = consume(/每(?:周|星期|礼拜)([一二三四五六日天])/);
+    if (recurrenceWeekly) {
+      recurrenceType = "weekly";
+      recurrenceWeekday = "一二三四五六日".indexOf(recurrenceWeekly[1]) + 1;
+      if (recurrenceWeekday < 1) recurrenceWeekday = 7;
+    }
+
+    const baseDate = dateFromKey(defaultDate) || new Date();
+    let parsedDate = new Date(baseDate);
+    let dateFound = false;
+    const explicitDate = consume(/(\d{4})[年/-](\d{1,2})[月/-](\d{1,2})[日号]?/);
+    if (explicitDate) {
+      parsedDate = new Date(
+        Number(explicitDate[1]),
+        Number(explicitDate[2]) - 1,
+        Number(explicitDate[3]),
+        12,
+        0,
+        0
+      );
+      dateFound = true;
+    } else {
+      const monthDay = consume(/(\d{1,2})月(\d{1,2})[日号]?/);
+      if (monthDay) {
+        parsedDate = new Date(
+          baseDate.getFullYear(),
+          Number(monthDay[1]) - 1,
+          Number(monthDay[2]),
+          12,
+          0,
+          0
+        );
+        if (parsedDate < dateFromKey(defaultDate)) {
+          parsedDate.setFullYear(parsedDate.getFullYear() + 1);
+        }
+        dateFound = true;
+      }
+    }
+
+    if (!dateFound) {
+      const relative = consume(/(大后天|后天|明天|今天)/);
+      if (relative) {
+        const offsets = { 今天: 0, 明天: 1, 后天: 2, 大后天: 3 };
+        parsedDate = addDays(offsets[relative[0]], baseDate);
+        dateFound = true;
+      }
+    }
+
+    if (!dateFound) {
+      const nextWeek = consume(/下周([一二三四五六日天])/);
+      const thisWeek = nextWeek ? null : consume(/(?:本周|这周|周|星期|礼拜)([一二三四五六日天])/);
+      const weekdayMatch = nextWeek || thisWeek;
+      if (weekdayMatch) {
+        const targetWeekday =
+          weekdayMatch[1] === "日" || weekdayMatch[1] === "天"
+            ? 7
+            : "一二三四五六".indexOf(weekdayMatch[1]) + 1;
+        const monday = addDays(-(weekdayNumber(baseDate) - 1), baseDate);
+        parsedDate = addDays((nextWeek ? 7 : 0) + targetWeekday - 1, monday);
+        if (!nextWeek && localDateKey(parsedDate) < localDateKey(baseDate)) {
+          parsedDate = addDays(7, parsedDate);
+        }
+        dateFound = true;
+      }
+    }
+
+    if (!dateFound && recurrenceWeekday) {
+      const monday = addDays(-(weekdayNumber(baseDate) - 1), baseDate);
+      parsedDate = addDays(recurrenceWeekday - 1, monday);
+      if (localDateKey(parsedDate) < localDateKey(baseDate)) {
+        parsedDate = addDays(7, parsedDate);
+      }
+      dateFound = true;
+    }
+
+    const dateKey = localDateKey(parsedDate);
+    const timeMatch = consume(
+      /(凌晨|早上|上午|中午|下午|傍晚|晚上)?\s*([零一二两三四五六七八九十\d]{1,3})(?::(\d{1,2})|点(半|([零一二两三四五六七八九十\d]{1,3})分?)?)/
+    );
+    let startTime = null;
+    if (timeMatch) {
+      let hour = parseChineseNumber(timeMatch[2]);
+      const minute = timeMatch[3]
+        ? Number(timeMatch[3])
+        : timeMatch[4] === "半"
+          ? 30
+          : parseChineseNumber(timeMatch[5] || "0");
+      const period = timeMatch[1] || "";
+      if ((period === "下午" || period === "傍晚" || period === "晚上") && hour < 12) {
+        hour += 12;
+      } else if (period === "中午" && hour < 11) {
+        hour += 12;
+      }
+      startTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    }
+
+    let minutes = null;
+    const minuteMatch = consume(/(\d+)\s*分钟/);
+    if (minuteMatch) minutes = Number(minuteMatch[1]);
+    if (!minutes) {
+      const hourMatch = consume(/(\d+(?:\.\d+)?)\s*(?:个)?小时/);
+      if (hourMatch) minutes = Math.round(Number(hourMatch[1]) * 60);
+    }
+    if (!minutes && consume(/半小时/)) minutes = 30;
+
+    const owner = matchOwnerFromText(original);
+    const ownerEntity =
+      owner.type === "subject" ? subjectById(owner.id) : projectById(owner.id);
+    if (!minutes) {
+      minutes = owner.id === "english" || owner.id === "japanese" ? 20 : 40;
+    }
+    const endTime = startTime ? minutesToTime(timeToMinutes(startTime) + minutes) : null;
+    const isDeadline = /(截止|提交|交|ddl|due)/i.test(original);
+    let title = working
+      .replace(/^(提醒我|帮我|请|在)/, " ")
+      .replace(/(截止提交|截止|提交|到期)/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^[，,。.\s]+|[，,。.\s]+$/g, "");
+    if (!title) title = `${ownerEntity?.name || "日常事务"}学习任务`;
+
+    let lane = isDeadline
+      ? "baseline"
+      : ["english", "japanese"].includes(owner.id)
+        ? "baseline"
+        : /(加餐|额外|强化|练习)/.test(original)
+          ? "stretch"
+          : "progress";
+
+    return {
+      original,
+      title,
+      ownerType: owner.type,
+      ownerId: owner.id,
+      dateKey,
+      startTime,
+      endTime,
+      minutes,
+      isDeadline,
+      lane,
+      recurrenceType,
+      recurrenceWeekday,
+      parsedDateFound: dateFound
+    };
   }
 
   function formatBytes(bytes = 0) {
@@ -311,7 +533,12 @@
     sourceId = null,
     knowledgeChecklist = [],
     completionEvidence = null,
-    lane = null
+    lane = null,
+    scheduledDate = null,
+    startTime = null,
+    endTime = null,
+    recurrence = null,
+    recurrenceGroup = null
   }) {
     return {
       id: uid("task"),
@@ -331,6 +558,11 @@
       knowledgeChecklist,
       completionEvidence,
       lane,
+      scheduledDate,
+      startTime,
+      endTime,
+      recurrence,
+      recurrenceGroup,
       createdAt: new Date().toISOString()
     };
   }
@@ -1015,6 +1247,22 @@
       );
     }
 
+    if (!state.subjects.some((subject) => subject.id === "general")) {
+      state.subjects.push(
+        makeSubject({
+          id: "general",
+          name: "日常事务",
+          subtitle: "未归类待办",
+          category: "general",
+          color: "#7b857f",
+          soft: "#e9e7e0",
+          iconName: "list-todo",
+          description: "用于一句话添加的未归类待办、临时事务和提醒。",
+          knowledgePoints: []
+        })
+      );
+    }
+
     state.projects.forEach((project) => {
       project.milestones ||= [];
     });
@@ -1114,7 +1362,8 @@
       marxism: "马原",
       "xi-thought": "习概",
       english: "英语",
-      japanese: "日语"
+      japanese: "日语",
+      general: "事务"
     };
     return names[subject.id] || subject.name.slice(0, 4);
   }
@@ -1835,13 +2084,17 @@
             ${laneBadge(task.lane)}
             ${ownerChip(task)}
             ${taskDueBadge(task)}
+            ${task.scheduledDate ? `<span>${icon("calendar-days")} ${esc(formatShortDate(task.scheduledDate))}${task.startTime ? ` ${esc(task.startTime)}` : ""}</span>` : ""}
             <span>${icon("clock-3")} ${Number(task.estimatedMinutes) || 45} 分钟</span>
             ${task.plannedDate === localDateKey() && !isDone ? "<span>已加入今天</span>" : ""}
           </div>
         </div>
         <div class="task-actions">
           ${
-            task.knowledgeChecklist?.length || task.completionEvidence
+            task.knowledgeChecklist?.length ||
+              task.completionEvidence ||
+              task.scheduledDate ||
+              task.recurrence
               ? `<button class="task-action" type="button" data-action="task-details" data-id="${esc(task.id)}" aria-label="查看任务知识点" data-tooltip="知识点清单">${icon("book-open")}</button>`
               : ""
           }
@@ -1981,6 +2234,145 @@
     `;
   }
 
+  function quickAddPanel() {
+    return `
+      <section class="quick-add-panel">
+        <div class="quick-add-copy">
+          <span class="subject-kicker">Quick add</span>
+          <h2>一句话添加待办</h2>
+          <p>例如：明天下午三点复习有机化学第16章40分钟。识别后先确认，不会直接写入。</p>
+        </div>
+        <form class="quick-add-form" data-form="quick-add">
+          <input name="quickText" type="text" required autocomplete="off" placeholder="说出日期、时间、科目和时长……" aria-label="一句话待办" />
+          <button class="button button-primary" type="submit">${icon("sparkles")} 识别</button>
+        </form>
+      </section>
+    `;
+  }
+
+  function calendarMonthStart(monthKey) {
+    const [year, month] = monthKey.split("-").map(Number);
+    return new Date(year, month - 1, 1, 12, 0, 0);
+  }
+
+  function shiftCalendarMonth(delta) {
+    const date = calendarMonthStart(app.calendarMonth);
+    date.setMonth(date.getMonth() + delta);
+    app.calendarMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const today = localDateKey();
+    if (today.startsWith(app.calendarMonth)) {
+      app.selectedCalendarDate = today;
+    } else {
+      app.selectedCalendarDate = localDateKey(
+        new Date(date.getFullYear(), date.getMonth(), 1, 12)
+      );
+    }
+  }
+
+  function calendarTasksForDate(dateKey) {
+    const taskMap = new Map();
+    app.state.tasks
+      .filter(
+        (task) =>
+          task.scheduledDate === dateKey ||
+          task.dueDate === dateKey ||
+          task.plannedDate === dateKey
+      )
+      .forEach((task) => taskMap.set(task.id, task));
+    return [...taskMap.values()].sort((a, b) => {
+      return String(a.startTime || "23:59").localeCompare(String(b.startTime || "23:59"));
+    });
+  }
+
+  function renderCalendarWidget() {
+    const monthStart = calendarMonthStart(app.calendarMonth);
+    const firstOffset = weekdayNumber(monthStart) - 1;
+    const gridStart = addDays(-firstOffset, monthStart);
+    const monthLabel = new Intl.DateTimeFormat("zh-CN", {
+      year: "numeric",
+      month: "long"
+    }).format(monthStart);
+    const today = localDateKey();
+    const cells = Array.from({ length: 42 }, (_, index) => {
+      const date = addDays(index, gridStart);
+      const dateKey = localDateKey(date);
+      const tasks = calendarTasksForDate(dateKey);
+      const classes = scheduleForDate(dateKey);
+      const hasDeadline = tasks.some(
+        (task) => task.dueDate === dateKey && !task.scheduledDate
+      );
+      const currentMonth = date.getMonth() === monthStart.getMonth();
+      return `
+        <button
+          class="calendar-cell${currentMonth ? "" : " is-outside"}${dateKey === today ? " is-today" : ""}${dateKey === app.selectedCalendarDate ? " is-selected" : ""}"
+          type="button"
+          data-action="calendar-select-date"
+          data-date="${esc(dateKey)}"
+          aria-label="${esc(formatDate(dateKey, true))}，${tasks.length} 项任务，${classes.length} 门课程"
+        >
+          <span>${date.getDate()}</span>
+          ${tasks.length || classes.length ? `<small>${tasks.length + classes.length}</small>` : ""}
+          <i class="calendar-dots">
+            ${classes.length ? "<b class=\"calendar-dot class-dot\"></b>" : ""}
+            ${tasks.some((task) => task.lane === "baseline") ? "<b class=\"calendar-dot baseline-dot\"></b>" : ""}
+            ${tasks.some((task) => task.lane !== "baseline" && task.lane) ? "<b class=\"calendar-dot task-dot\"></b>" : ""}
+            ${hasDeadline ? "<b class=\"calendar-dot due-dot\"></b>" : ""}
+          </i>
+        </button>
+      `;
+    });
+    const selectedTasks = calendarTasksForDate(app.selectedCalendarDate);
+    const selectedClasses = scheduleForDate(app.selectedCalendarDate);
+
+    return `
+      <article class="panel calendar-panel">
+        <header class="calendar-header">
+          <div>
+            <h2>日历</h2>
+            <p>${esc(monthLabel)}</p>
+          </div>
+          <div class="calendar-nav">
+            <button class="mini-icon-button" type="button" data-action="calendar-month" data-delta="-1" aria-label="上个月">${icon("chevron-left")}</button>
+            <button class="mini-icon-button" type="button" data-action="calendar-today" aria-label="回到今天">${icon("target")}</button>
+            <button class="mini-icon-button" type="button" data-action="calendar-month" data-delta="1" aria-label="下个月">${icon("arrow-right")}</button>
+          </div>
+        </header>
+        <div class="calendar-weekdays">
+          ${["一", "二", "三", "四", "五", "六", "日"].map((day) => `<span>${day}</span>`).join("")}
+        </div>
+        <div class="calendar-grid">${cells.join("")}</div>
+        <div class="calendar-agenda">
+          <div class="calendar-agenda-head">
+            <strong>${esc(formatDate(app.selectedCalendarDate, true))}</strong>
+            <button class="text-button" type="button" data-action="calendar-quick-add" data-date="${esc(app.selectedCalendarDate)}">${icon("plus")} 添加</button>
+          </div>
+          ${selectedClasses
+            .map(
+              (item) =>
+                `<div class="calendar-event is-class"><span>${esc(item.start)}</span><strong>${esc(item.title)}</strong></div>`
+            )
+            .join("")}
+          ${selectedTasks
+            .map(
+              (task) => `
+                <div class="calendar-event${task.status === "done" ? " is-done" : ""}${task.dueDate === app.selectedCalendarDate && !task.scheduledDate ? " is-deadline" : ""}">
+                  <span>${task.startTime || (task.dueDate === app.selectedCalendarDate && !task.scheduledDate ? "截止" : "全天")}</span>
+                  <strong>${esc(task.title)}</strong>
+                  ${laneBadge(task.lane)}
+                </div>
+              `
+            )
+            .join("")}
+          ${
+            !selectedClasses.length && !selectedTasks.length
+              ? `<p class="calendar-empty">这一天还没有任务。</p>`
+              : ""
+          }
+        </div>
+      </article>
+    `;
+  }
+
   function activePlannerSuggestions(dateKey = null) {
     return app.state.planner.suggestions.filter(
       (suggestion) =>
@@ -2077,6 +2469,8 @@
     const level = levelInfo();
 
     viewRoot.innerHTML = `
+      ${quickAddPanel()}
+
       <section class="stats-grid" aria-label="学习概览">
         <article class="stat-card is-dark">
           <div class="stat-label">${icon("target")} 今日完成</div>
@@ -2135,6 +2529,7 @@
         </div>
 
         <aside class="dashboard-side">
+          ${renderCalendarWidget()}
           ${todayPlannerPanel()}
           <article class="panel">
             <header class="panel-header">
@@ -3321,10 +3716,18 @@
           `<option value="project:${esc(project.id)}" ${selectedValue === `project:${project.id}` ? "selected" : ""}>${esc(project.name)}</option>`
       )
       .join("");
+    const generalOption = app.state.subjects
+      .filter((subject) => subject.category === "general")
+      .map(
+        (subject) =>
+          `<option value="subject:${esc(subject.id)}" ${selectedValue === `subject:${subject.id}` ? "selected" : ""}>${esc(subject.name)}</option>`
+      )
+      .join("");
     return `
       <optgroup label="课程">${courseOptions}</optgroup>
       <optgroup label="语言">${languageOptions}</optgroup>
       <optgroup label="项目">${projectOptions}</optgroup>
+      ${generalOption ? `<optgroup label="日常">${generalOption}</optgroup>` : ""}
     `;
   }
 
@@ -3683,6 +4086,11 @@
         </div>
         ${task.plannerReason ? `<p class="field-hint" style="margin:0 0 14px">${esc(task.plannerReason)}</p>` : ""}
         ${
+          task.scheduledDate
+            ? `<p class="field-hint" style="margin:0 0 14px">安排时间：${esc(formatDate(task.scheduledDate))}${task.startTime ? ` ${esc(task.startTime)}${task.endTime ? `–${esc(task.endTime)}` : ""}` : " · 全天"}${task.recurrence ? ` · ${task.recurrence.type === "daily" ? "每日重复" : "每周重复"}` : ""}</p>`
+            : ""
+        }
+        ${
           task.completionEvidence
             ? `<p class="planner-settings-note" style="margin:0 0 14px">完成依据：${esc(task.completionEvidence)}</p>`
             : ""
@@ -3696,6 +4104,136 @@
               : `<span class="tiny-badge success">已完成</span>`
           }
         </div>
+      `
+    });
+  }
+
+  function schedulingConflicts(dateKey, startTime, minutes) {
+    if (!startTime || !minutes) return [];
+    const start = timeToMinutes(startTime);
+    const end = start + Number(minutes);
+    const conflicts = scheduleForDate(dateKey)
+      .filter((item) => {
+        const itemStart = timeToMinutes(item.start);
+        const itemEnd = timeToMinutes(item.end);
+        return itemStart < end && itemEnd > start;
+      })
+      .map((item) => `${item.title} ${item.start}–${item.end}`);
+    app.state.tasks
+      .filter(
+        (task) =>
+          task.status !== "done" &&
+          task.scheduledDate === dateKey &&
+          task.startTime
+      )
+      .forEach((task) => {
+        const taskStart = timeToMinutes(task.startTime);
+        const taskEnd =
+          taskStart + (Number(task.estimatedMinutes) || 40);
+        if (taskStart < end && taskEnd > start) {
+          conflicts.push(`${task.title} ${task.startTime}`);
+        }
+      });
+    return conflicts;
+  }
+
+  function openQuickAddEntry(defaultDate = app.selectedCalendarDate || localDateKey()) {
+    openModal({
+      eyebrow: "Quick add",
+      title: "一句话添加待办",
+      body: `
+        <form data-form="quick-add-entry">
+          <input type="hidden" name="defaultDate" value="${esc(defaultDate)}" />
+          <div class="quick-add-form" style="grid-template-columns:minmax(0,1fr) auto">
+            <input name="quickText" type="text" required autocomplete="off" placeholder="例如：明天下午三点复习有机化学第16章40分钟" />
+            <button class="button button-primary" type="submit">${icon("sparkles")} 识别</button>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">系统先解析为结构化任务，再由你确认。未填写日期时默认使用 ${esc(formatDate(defaultDate))}。</p>
+        </form>
+      `
+    });
+  }
+
+  function openQuickAddPreview(parsed) {
+    const ownerValue = `${parsed.ownerType}:${parsed.ownerId}`;
+    const conflicts = schedulingConflicts(
+      parsed.dateKey,
+      parsed.startTime,
+      parsed.minutes
+    );
+    openModal({
+      eyebrow: "解析预览",
+      title: "确认这一条待办",
+      body: `
+        <form data-form="quick-task-confirm">
+          <div class="planner-settings-note" style="margin:0 0 16px">
+            原始输入：${esc(parsed.original)}
+          </div>
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>任务名称</span>
+              <input name="title" type="text" required maxlength="140" value="${esc(parsed.title)}" />
+            </label>
+            <label class="form-field">
+              <span>所属板块</span>
+              <select name="owner" required>${ownerOptions(ownerValue)}</select>
+            </label>
+            <label class="form-field">
+              <span>任务层级</span>
+              <select name="lane">
+                <option value="baseline" ${parsed.lane === "baseline" ? "selected" : ""}>保底</option>
+                <option value="progress" ${parsed.lane === "progress" ? "selected" : ""}>推进</option>
+                <option value="stretch" ${parsed.lane === "stretch" ? "selected" : ""}>加餐</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span>日期</span>
+              <input name="date" type="date" required value="${esc(parsed.dateKey)}" />
+            </label>
+            <label class="form-field">
+              <span>开始时间（可选）</span>
+              <input name="startTime" type="time" value="${esc(parsed.startTime || "")}" />
+            </label>
+            <label class="form-field">
+              <span>预计时长</span>
+              <select name="minutes">
+                ${[20, 30, 40, 60, 90]
+                  .map(
+                    (minutes) =>
+                      `<option value="${minutes}" ${Number(parsed.minutes) === minutes ? "selected" : ""}>${minutes} 分钟</option>`
+                  )
+                  .join("")}
+              </select>
+            </label>
+            <label class="form-field">
+              <span>类型</span>
+              <select name="intent">
+                <option value="scheduled" ${parsed.isDeadline ? "" : "selected"}>计划任务</option>
+                <option value="deadline" ${parsed.isDeadline ? "selected" : ""}>截止事项</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span>重复</span>
+              <select name="recurrence">
+                <option value="none" ${!parsed.recurrenceType ? "selected" : ""}>不重复</option>
+                <option value="daily" ${parsed.recurrenceType === "daily" ? "selected" : ""}>每天（生成 14 次）</option>
+                <option value="weekly" ${parsed.recurrenceType === "weekly" ? "selected" : ""}>每周（生成 8 次）</option>
+              </select>
+            </label>
+          </div>
+          ${
+            conflicts.length
+              ? `<div class="planner-settings-note" style="margin:14px 0 0;background:var(--coral-soft);color:var(--danger)">时间冲突：${esc(conflicts.join("；"))}。仍可保存，请确认是否调整。</div>`
+              : parsed.startTime
+                ? `<p class="field-hint" style="margin:12px 0 0">该时间段没有检测到课程或任务冲突。</p>`
+                : ""
+          }
+          <div class="form-actions">
+            <span class="form-note">重复任务会按相同标题和时长批量生成。</span>
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("plus")} 确认添加</button>
+          </div>
+        </form>
       `
     });
   }
@@ -4166,6 +4704,80 @@
     submitButton?.setAttribute("disabled", "disabled");
 
     try {
+      if (kind === "quick-add" || kind === "quick-add-entry") {
+        const data = new FormData(form);
+        const text = String(data.get("quickText") || "").trim();
+        const defaultDate =
+          String(data.get("defaultDate") || app.selectedCalendarDate || localDateKey());
+        if (!text) throw new Error("Quick task text is empty");
+        const parsed = parseQuickTask(text, defaultDate);
+        openQuickAddPreview(parsed);
+        return;
+      }
+
+      if (kind === "quick-task-confirm") {
+        const data = new FormData(form);
+        const title = String(data.get("title") || "").trim();
+        const ownerValue = String(data.get("owner") || "");
+        const [ownerType, ownerId] = ownerValue.split(":");
+        const dateKey = String(data.get("date") || "");
+        const startTime = String(data.get("startTime") || "") || null;
+        const minutes = Math.max(10, Number(data.get("minutes")) || 40);
+        const intent = String(data.get("intent") || "scheduled");
+        const recurrenceType = String(data.get("recurrence") || "none");
+        const lane = String(data.get("lane") || "progress");
+        if (!title || !ownerType || !ownerId || !dateKey) {
+          throw new Error("Missing quick task fields");
+        }
+        const recurrenceCount =
+          recurrenceType === "daily" ? 14 : recurrenceType === "weekly" ? 8 : 1;
+        const groupId = recurrenceType === "none" ? null : uid("recurrence");
+        const baseDate = dateFromKey(dateKey);
+        for (let index = 0; index < recurrenceCount; index += 1) {
+          const occurrenceDate = recurrenceType === "daily"
+            ? addDays(index, baseDate)
+            : recurrenceType === "weekly"
+              ? addDays(index * 7, baseDate)
+              : baseDate;
+          const occurrenceKey = localDateKey(occurrenceDate);
+          const isScheduled = intent !== "deadline";
+          app.state.tasks.unshift(
+            makeTask({
+              title,
+              ownerType,
+              ownerId,
+              status: occurrenceKey === localDateKey() ? "today" : "inbox",
+              dueDate: occurrenceKey,
+              plannedDate: occurrenceKey === localDateKey() ? localDateKey() : null,
+              scheduledDate: isScheduled ? occurrenceKey : null,
+              startTime: isScheduled ? startTime : null,
+              endTime:
+                isScheduled && startTime
+                  ? minutesToTime(timeToMinutes(startTime) + minutes)
+                  : null,
+              estimatedMinutes: minutes,
+              lane,
+              recurrence:
+                recurrenceType === "none"
+                  ? null
+                  : { type: recurrenceType, weekday: weekdayNumber(baseDate) },
+              recurrenceGroup: groupId
+            })
+          );
+        }
+        saveState();
+        app.calendarMonth = dateKey.slice(0, 7);
+        app.selectedCalendarDate = dateKey;
+        closeModal();
+        renderPage();
+        showToast(
+          recurrenceType === "none"
+            ? "待办已添加。"
+            : `已生成 ${recurrenceCount} 个${recurrenceType === "daily" ? "每日" : "每周"}任务。`
+        );
+        return;
+      }
+
       if (kind === "new-task") {
         const data = new FormData(form);
         const title = String(data.get("title") || "").trim();
@@ -4536,6 +5148,29 @@
 
       if (action === "close-modal") {
         closeModal();
+        return;
+      }
+      if (action === "calendar-month") {
+        shiftCalendarMonth(Number(actionTarget.dataset.delta) || 0);
+        renderPage();
+        return;
+      }
+      if (action === "calendar-today") {
+        app.calendarMonth = localDateKey().slice(0, 7);
+        app.selectedCalendarDate = localDateKey();
+        renderPage();
+        return;
+      }
+      if (action === "calendar-select-date") {
+        const dateKey = actionTarget.dataset.date;
+        if (!dateKey) return;
+        app.selectedCalendarDate = dateKey;
+        app.calendarMonth = dateKey.slice(0, 7);
+        renderPage();
+        return;
+      }
+      if (action === "calendar-quick-add") {
+        openQuickAddEntry(actionTarget.dataset.date || app.selectedCalendarDate);
         return;
       }
       if (action === "new-task") {
