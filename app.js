@@ -44,8 +44,11 @@
     focusId: null,
     taskTab: "today",
     subjectFilter: "all",
+    recordTab: "learning",
     recordFilter: "all",
     recordQuery: "",
+    journalQuery: "",
+    journalTag: "all",
     calendarMonth: localDateKey().slice(0, 7),
     selectedCalendarDate: localDateKey(),
     activeModal: null,
@@ -373,6 +376,58 @@
     };
   }
 
+  function extractJournalTags(text) {
+    return [...new Set(
+      [...String(text).matchAll(/#([^\s#，,。！!？?]+)/g)].map((match) => match[1])
+    )];
+  }
+
+  function journalTitleFromBody(body) {
+    const clean = String(body || "")
+      .replace(/#[^\s#，,。！!？?]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const firstSentence = clean.split(/[。！？!?\n]/)[0].trim();
+    return (firstSentence || clean || "今日记录").slice(0, 42);
+  }
+
+  function journalEntriesForDate(dateKey) {
+    return app.state.journalEntries
+      .filter(
+        (entry) =>
+          entry.eventDate === dateKey ||
+          (!entry.eventDate && entry.createdAt.slice(0, 10) === dateKey)
+      )
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  }
+
+  function parseJournalText(text, defaultDate = localDateKey(), forcedType = "auto") {
+    const body = String(text || "").trim();
+    const tags = extractJournalTags(body);
+    const activityPattern = /(参加|去了|听了|开会|讲座|活动|志愿|竞赛|社团|参观|会议|见面|聚会|运动|比赛)/;
+    const plannedPattern = /(明天|后天|下周|将|准备参加|计划)/;
+    const parsedTask = parseQuickTask(body, defaultDate);
+    const isActivity =
+      forcedType === "activity" ||
+      (forcedType === "auto" && activityPattern.test(body));
+    const isFutureActivity =
+      isActivity &&
+      (forcedType === "activity" ||
+        parsedTask.dateKey > localDateKey() ||
+        plannedPattern.test(body));
+    return {
+      body,
+      tags,
+      title: journalTitleFromBody(body),
+      kind: isActivity ? "activity" : "diary",
+      eventDate: isActivity ? parsedTask.dateKey : null,
+      startTime: isActivity ? parsedTask.startTime : null,
+      endTime: isActivity ? parsedTask.endTime : null,
+      status: isFutureActivity ? "planned" : "completed",
+      xpCategory: xpCategoryFromTags(tags)
+    };
+  }
+
   function formatBytes(bytes = 0) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -390,6 +445,47 @@
       percent: Math.round(((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100),
       total: xp
     };
+  }
+
+  function calculateOverallXp(state = app.state) {
+    const categories = state?.xpCategories || {};
+    const weights = state?.xpWeights || DEFAULT_XP_WEIGHTS;
+    return Math.round(
+      Object.entries(categories).reduce(
+        (sum, [category, value]) =>
+          sum + Number(value || 0) * Number(weights[category] ?? 1),
+        0
+      )
+    );
+  }
+
+  function awardXp(category, amount) {
+    if (!category || !Number(amount)) return;
+    app.state.xpCategories ||= {};
+    app.state.xpCategories[category] =
+      Number(app.state.xpCategories[category] || 0) + Number(amount);
+    app.state.xp = calculateOverallXp();
+  }
+
+  function projectXpCategory(projectId) {
+    if (projectId === "business") return "competition";
+    if (projectId === "dachuang") return "research";
+    return "research";
+  }
+
+  function xpCategoryFromTags(tags = []) {
+    const priority = [
+      "research",
+      "competition",
+      "volunteer",
+      "interpersonal",
+      "academic",
+      "daily"
+    ];
+    const found = tags
+      .map((tag) => TAG_CATEGORY_MAP[String(tag).replace(/^#/, "")])
+      .filter(Boolean);
+    return priority.find((category) => found.includes(category)) || null;
   }
 
   function icon(name) {
@@ -610,6 +706,15 @@
       dataVersion: catalog.dataVersion,
       createdAt: new Date().toISOString(),
       xp: 0,
+      xpCategories: {
+        academic: 0,
+        research: 0,
+        competition: 0,
+        volunteer: 0,
+        interpersonal: 0,
+        daily: 0
+      },
+      xpWeights: { ...DEFAULT_XP_WEIGHTS },
       subjects,
       projects: [
         {
@@ -638,6 +743,7 @@
       tasks: [],
       logs: [],
       attachments: [],
+      journalEntries: [],
       scheduleRules: catalog.scheduleRules.map((rule) => ({ ...rule, weeks: [...rule.weeks] })),
       languagePlan: catalog.languagePlan
         ? JSON.parse(JSON.stringify(catalog.languagePlan))
@@ -1190,6 +1296,30 @@
 
   function ensurePlannerState(state) {
     state.scheduleRules ||= [];
+    state.xpWeights ||= { ...DEFAULT_XP_WEIGHTS };
+    Object.keys(DEFAULT_XP_WEIGHTS).forEach((category) => {
+      state.xpWeights[category] ??= DEFAULT_XP_WEIGHTS[category];
+    });
+    if (!state.xpCategories) {
+      state.xpCategories = {
+        academic: 0,
+        research: 0,
+        competition: 0,
+        volunteer: 0,
+        interpersonal: 0,
+        daily: 0
+      };
+      if (Number(state.xp) > 0) {
+        const academicWeight = Number(state.xpWeights.academic) || 1;
+        state.xpCategories.academic = Math.round(Number(state.xp) / academicWeight);
+      }
+    }
+    state.journalEntries ||= [];
+    state.journalEntries.forEach((entry) => {
+      entry.tags ||= [];
+      entry.updates ||= [];
+      entry.fileIds ||= [];
+    });
     state.planner ||= {};
     state.planner.semesterName ||= "2026 秋季学期";
     state.planner.semesterStartDate ||= "2026-08-31";
@@ -1266,6 +1396,7 @@
     state.projects.forEach((project) => {
       project.milestones ||= [];
     });
+    state.xp = calculateOverallXp(state);
   }
 
   function loadState() {
@@ -1451,6 +1582,37 @@
     high: { label: "高", score: 100 },
     medium: { label: "中", score: 65 },
     low: { label: "低", score: 30 }
+  };
+
+  const XP_CATEGORY_META = {
+    academic: { label: "学业", color: "#477b89" },
+    research: { label: "科研", color: "#3f745f" },
+    competition: { label: "竞赛", color: "#b9604d" },
+    volunteer: { label: "志愿", color: "#8b76a8" },
+    interpersonal: { label: "人际", color: "#947451" },
+    daily: { label: "日常", color: "#7b857f" }
+  };
+
+  const DEFAULT_XP_WEIGHTS = {
+    academic: 1,
+    research: 0.9,
+    competition: 0.9,
+    volunteer: 0.7,
+    interpersonal: 0.6,
+    daily: 0.5
+  };
+
+  const JOURNAL_TAGS = ["学习", "科研", "竞赛", "志愿", "讲座", "日常", "人际", "运动"];
+  const TAG_CATEGORY_MAP = {
+    学习: "academic",
+    学业: "academic",
+    讲座: "academic",
+    科研: "research",
+    竞赛: "competition",
+    志愿: "volunteer",
+    人际: "interpersonal",
+    日常: "daily",
+    运动: "daily"
   };
 
   function weekdayNumber(date) {
@@ -2298,6 +2460,7 @@
       const dateKey = localDateKey(date);
       const tasks = calendarTasksForDate(dateKey);
       const classes = scheduleForDate(dateKey);
+      const journals = journalEntriesForDate(dateKey);
       const hasDeadline = tasks.some(
         (task) => task.dueDate === dateKey && !task.scheduledDate
       );
@@ -2308,21 +2471,23 @@
           type="button"
           data-action="calendar-select-date"
           data-date="${esc(dateKey)}"
-          aria-label="${esc(formatDate(dateKey, true))}，${tasks.length} 项任务，${classes.length} 门课程"
+          aria-label="${esc(formatDate(dateKey, true))}，${tasks.length} 项任务，${classes.length} 门课程，${journals.length} 条快记"
         >
           <span>${date.getDate()}</span>
-          ${tasks.length || classes.length ? `<small>${tasks.length + classes.length}</small>` : ""}
+          ${tasks.length || classes.length || journals.length ? `<small>${tasks.length + classes.length + journals.length}</small>` : ""}
           <i class="calendar-dots">
             ${classes.length ? "<b class=\"calendar-dot class-dot\"></b>" : ""}
             ${tasks.some((task) => task.lane === "baseline") ? "<b class=\"calendar-dot baseline-dot\"></b>" : ""}
             ${tasks.some((task) => task.lane !== "baseline" && task.lane) ? "<b class=\"calendar-dot task-dot\"></b>" : ""}
             ${hasDeadline ? "<b class=\"calendar-dot due-dot\"></b>" : ""}
+            ${journals.length ? "<b class=\"calendar-dot journal-dot\"></b>" : ""}
           </i>
         </button>
       `;
     });
     const selectedTasks = calendarTasksForDate(app.selectedCalendarDate);
     const selectedClasses = scheduleForDate(app.selectedCalendarDate);
+    const selectedJournals = journalEntriesForDate(app.selectedCalendarDate);
 
     return `
       <article class="panel calendar-panel">
@@ -2344,7 +2509,10 @@
         <div class="calendar-agenda">
           <div class="calendar-agenda-head">
             <strong>${esc(formatDate(app.selectedCalendarDate, true))}</strong>
-            <button class="text-button" type="button" data-action="calendar-quick-add" data-date="${esc(app.selectedCalendarDate)}">${icon("plus")} 添加</button>
+            <div class="calendar-agenda-actions">
+              <button class="text-button" type="button" data-action="calendar-quick-add" data-date="${esc(app.selectedCalendarDate)}">${icon("plus")} 待办</button>
+              <button class="text-button" type="button" data-action="calendar-journal-add" data-date="${esc(app.selectedCalendarDate)}">${icon("pen-line")} 快记</button>
+            </div>
           </div>
           ${selectedClasses
             .map(
@@ -2363,8 +2531,19 @@
               `
             )
             .join("")}
+          ${selectedJournals
+            .map(
+              (entry) => `
+                <div class="calendar-event is-journal">
+                  <span>${entry.startTime || "日记"}</span>
+                  <strong>${esc(entry.title)}</strong>
+                  <em class="tiny-badge">${entry.kind === "activity" ? (entry.status === "planned" ? "活动" : "已发生") : "日记"}</em>
+                </div>
+              `
+            )
+            .join("")}
           ${
-            !selectedClasses.length && !selectedTasks.length
+            !selectedClasses.length && !selectedTasks.length && !selectedJournals.length
               ? `<p class="calendar-empty">这一天还没有任务。</p>`
               : ""
           }
@@ -3339,6 +3518,61 @@
     `;
   }
 
+  function renderJournalCard(entry) {
+    const dateKey = entry.eventDate || entry.createdAt.slice(0, 10);
+    const initialFiles = filesForIds(entry.fileIds || []);
+    return `
+      <article class="journal-card">
+        <header class="journal-card-head">
+          <div>
+            <div class="journal-card-meta">
+              <span>${esc(formatDate(dateKey, true))}</span>
+              <span class="tiny-badge">${entry.kind === "activity" ? (entry.status === "planned" ? "未来活动" : "已发生活动") : "日记"}</span>
+              ${entry.xpCategory ? `<span class="tiny-badge success">+${entry.xpAwarded || 0} ${esc(XP_CATEGORY_META[entry.xpCategory]?.label || "")} XP</span>` : ""}
+            </div>
+            <h3>${esc(entry.title)}</h3>
+          </div>
+          <button class="button button-soft button-small" type="button" data-action="journal-update" data-id="${esc(entry.id)}">${icon("pen-line")} 补记</button>
+        </header>
+        <p class="journal-body">${esc(entry.body)}</p>
+        ${
+          entry.tags?.length
+            ? `<div class="journal-tags">${entry.tags
+                .map((tag) => `<span>#${esc(tag)}</span>`)
+                .join("")}</div>`
+            : ""
+        }
+        ${
+          initialFiles.length
+            ? `<div class="journal-files">${renderFileList(initialFiles, { deletable: false })}</div>`
+            : ""
+        }
+        ${
+          entry.updates?.length
+            ? `<div class="journal-updates">
+                ${entry.updates
+                  .map((update) => {
+                    const files = filesForIds(update.fileIds || []);
+                    return `
+                      <section>
+                        <span>${esc(new Date(update.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>
+                        <p>${esc(update.body)}</p>
+                        ${files.length ? renderFileList(files, { deletable: false }) : ""}
+                      </section>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+            : ""
+        }
+        <div class="journal-card-foot">
+          <span>${entry.startTime ? `${esc(entry.startTime)} · ` : ""}${entry.eventDate ? "活动时间" : "记录于"} ${esc(formatShortDate(dateKey))}</span>
+          <button class="text-button" type="button" data-action="delete-journal" data-id="${esc(entry.id)}">${icon("trash-2")} 删除</button>
+        </div>
+      </article>
+    `;
+  }
+
   function renderRecords() {
     const logs = [...app.state.logs].sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
@@ -3360,6 +3594,72 @@
       return ownerMatches && queryMatches;
     });
 
+    const journalEntries = [...app.state.journalEntries].sort(
+      (a, b) =>
+        new Date(b.eventDate || b.createdAt) - new Date(a.eventDate || a.createdAt)
+    );
+    const allJournalTags = [
+      ...new Set([
+        ...JOURNAL_TAGS,
+        ...journalEntries.flatMap((entry) => entry.tags || [])
+      ])
+    ];
+    const filteredJournal = journalEntries.filter((entry) => {
+      const query = app.journalQuery.trim().toLowerCase();
+      const haystack = `${entry.title} ${entry.body} ${(entry.tags || []).join(" ")} ${(entry.updates || []).map((item) => item.body).join(" ")}`.toLowerCase();
+      const queryMatches = !query || haystack.includes(query);
+      const tagMatches =
+        app.journalTag === "all" || (entry.tags || []).includes(app.journalTag);
+      return queryMatches && tagMatches;
+    });
+
+    if (app.recordTab === "journal") {
+      viewRoot.innerHTML = `
+        <div class="page-intro">
+          <p>自由记录经历、想法和不同时间的感悟；不提供提示，也不自动生成待办。</p>
+          <button class="button button-primary" type="button" data-action="open-journal-entry">${icon("pen-line")} 记一笔</button>
+        </div>
+        <div class="record-tabs" role="tablist" aria-label="记录类型">
+          <button class="record-tab" type="button" data-action="record-tab" data-tab="learning" role="tab" aria-selected="false">学习记录</button>
+          <button class="record-tab is-active" type="button" data-action="record-tab" data-tab="journal" role="tab" aria-selected="true">快记 <span>${journalEntries.length}</span></button>
+        </div>
+        <div class="journal-toolbar">
+          <div class="search-box">
+            ${icon("search")}
+            <input id="journal-search" type="search" value="${esc(app.journalQuery)}" placeholder="搜索正文、标签或补记" aria-label="搜索快记" />
+          </div>
+          <div class="journal-export-actions">
+            <button class="button button-small" type="button" data-action="export-journal">${icon("download")} 导出 Markdown</button>
+            <button class="button button-small" type="button" data-action="export-journal-json" title="包含文字、标签、补记和附件元数据，不包含附件文件本体">${icon("download")} 导出 JSON</button>
+          </div>
+        </div>
+        <div class="filter-row" aria-label="快记标签筛选">
+          <button class="filter-button${app.journalTag === "all" ? " is-active" : ""}" type="button" data-action="journal-tag-filter" data-tag="all">全部</button>
+          ${allJournalTags
+            .map(
+              (tag) =>
+                `<button class="filter-button${app.journalTag === tag ? " is-active" : ""}" type="button" data-action="journal-tag-filter" data-tag="${esc(tag)}">#${esc(tag)}</button>`
+            )
+            .join("")}
+        </div>
+        <section class="journal-list">
+          ${
+            filteredJournal.length
+              ? filteredJournal.map(renderJournalCard).join("")
+              : emptyState(
+                  "notebook-pen",
+                  app.journalQuery || app.journalTag !== "all" ? "没有匹配的快记" : "还没有快记",
+                  app.journalQuery || app.journalTag !== "all"
+                    ? "换一个关键词或标签试试。"
+                    : "点击“记一笔”，自由记录今天的经历和想法。"
+                )
+          }
+        </section>
+      `;
+      hydrateStaticIcons();
+      return;
+    }
+
     viewRoot.innerHTML = `
       <div class="page-intro">
         <p>每一次打卡都会沉成一条可搜索、可回看、可附带文件的学习记录。</p>
@@ -3367,6 +3667,10 @@
           ${icon("search")}
           <input id="record-search" type="search" value="${esc(app.recordQuery)}" placeholder="搜索任务、总结或学科" aria-label="搜索学习记录" />
         </div>
+      </div>
+      <div class="record-tabs" role="tablist" aria-label="记录类型">
+        <button class="record-tab is-active" type="button" data-action="record-tab" data-tab="learning" role="tab" aria-selected="true">学习记录</button>
+        <button class="record-tab" type="button" data-action="record-tab" data-tab="journal" role="tab" aria-selected="false">快记 <span>${journalEntries.length}</span></button>
       </div>
       <div class="filter-row" aria-label="记录筛选">
         <button class="filter-button${app.recordFilter === "all" ? " is-active" : ""}" type="button" data-action="record-filter" data-filter="all">全部</button>
@@ -3406,6 +3710,7 @@
     const logs = app.state.logs.length;
     const mastered = masterCount();
     const fileCount = app.state.attachments.length;
+    const journalCount = app.state.journalEntries.length;
     const plantHeight = Math.min(205, 104 + level.level * 22);
     const recentLogs = [...app.state.logs]
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -3457,6 +3762,7 @@
             <div class="panel-body">
               <div class="achievement-grid">
                 ${renderAchievement(logs > 0, "leaf", "第一片叶子", "写下第一条学习记录")}
+                ${renderAchievement(journalCount > 0, "pen-line", "留住一瞬", "写下第一条快记")}
                 ${renderAchievement(completed >= 5, "circle-check", "行动成串", "完成 5 项任务")}
                 ${renderAchievement(logs >= 10, "notebook-pen", "学习有迹", "累计 10 条记录")}
                 ${renderAchievement(mastered >= 5, "award", "知识开花", "掌握 5 个知识点")}
@@ -3477,6 +3783,42 @@
           </article>
         </div>
         <aside class="dashboard-side">
+          <article class="panel">
+            <header class="panel-header">
+              <div>
+                <h2>二级成长</h2>
+                <p>不同领域独立积累，再按权重汇入一级 XP。</p>
+              </div>
+              <button class="text-button" type="button" data-action="xp-weights">调整权重</button>
+            </header>
+            <div class="panel-body">
+              <div class="xp-category-list">
+                ${Object.entries(XP_CATEGORY_META)
+                  .map(([category, meta]) => {
+                    const raw = Number(app.state.xpCategories[category] || 0);
+                    const weight = Number(app.state.xpWeights[category] ?? 1);
+                    const contribution = Math.round(raw * weight);
+                    const maxRaw = Math.max(
+                      1,
+                      ...Object.values(app.state.xpCategories).map(Number)
+                    );
+                    return `
+                      <div class="xp-category-item">
+                        <div>
+                          <strong>${esc(meta.label)}</strong>
+                          <span>${raw} 二级 XP × ${weight} = ${contribution}</span>
+                        </div>
+                        <div class="progress-track">
+                          <div class="progress-fill" style="width:${Math.min(100, Math.round(raw / maxRaw * 100))}%;--progress-color:${esc(meta.color)}"></div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          </article>
+
           <article class="panel">
             <header class="panel-header"><div><h2>资料沉淀</h2><p>附件统一保存在本机，并随备份导出。</p></div></header>
             <div class="panel-body">
@@ -4238,6 +4580,155 @@
     });
   }
 
+  function openJournalEntryModal(defaultDate = localDateKey(), presetType = "auto") {
+    openModal({
+      eyebrow: "Quick note",
+      title: "记一笔",
+      body: `
+        <form data-form="journal-entry-save">
+          <input type="hidden" name="defaultDate" value="${esc(defaultDate)}" />
+          <label class="form-field">
+            <span>发生了什么，或者此刻在想什么？</span>
+            <textarea name="body" required maxlength="3000" class="journal-textarea" placeholder="自由记录，不需要按提示填写。"></textarea>
+          </label>
+          <div class="journal-tag-picker" aria-label="快捷标签">
+            ${JOURNAL_TAGS.map(
+              (tag) => `
+                <label class="journal-tag-choice">
+                  <input type="checkbox" name="tags" value="${esc(tag)}" />
+                  <span>#${esc(tag)}</span>
+                </label>
+              `
+            ).join("")}
+          </div>
+          <label class="form-field" style="margin-top:12px">
+            <span>其他标签</span>
+            <input name="customTags" type="text" placeholder="用空格或逗号分隔，例如 复盘 收获" autocomplete="off" />
+          </label>
+          <details class="journal-advanced">
+            <summary>活动时间与类型（可选）</summary>
+            <div class="form-grid" style="margin-top:12px">
+              <label class="form-field">
+                <span>记录类型</span>
+                <select name="forcedType">
+                  <option value="auto" ${presetType === "auto" ? "selected" : ""}>自动识别</option>
+                  <option value="diary" ${presetType === "diary" ? "selected" : ""}>纯日记</option>
+                  <option value="activity" ${presetType === "activity" ? "selected" : ""}>活动</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>活动日期</span>
+                <input name="eventDate" type="date" value="${presetType === "activity" ? esc(defaultDate) : ""}" />
+              </label>
+              <label class="form-field full">
+                <span>开始时间</span>
+                <input name="eventTime" type="time" />
+              </label>
+            </div>
+          </details>
+          <label class="form-field" style="margin-top:12px">
+            <span>图片或文件（可选）</span>
+            <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+          </label>
+          <p class="journal-save-note">只有选择标签时才获得少量对应维度 XP；不选标签也可以正常保存。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存快记</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openJournalUpdateModal(entryId) {
+    const entry = app.state.journalEntries.find((item) => item.id === entryId);
+    if (!entry) return;
+    openModal({
+      eyebrow: entry.kind === "activity" ? "活动补记" : "继续记录",
+      title: entry.title,
+      body: `
+        <form data-form="journal-update-save">
+          <input type="hidden" name="entryId" value="${esc(entry.id)}" />
+          <div class="planner-settings-note" style="margin:0 0 14px">${esc(entry.body)}</div>
+          <label class="form-field">
+            <span>新的感想或后续经历</span>
+            <textarea name="updateBody" required maxlength="3000" class="journal-textarea"></textarea>
+          </label>
+          <label class="form-field" style="margin-top:12px">
+            <span>图片或文件（可选）</span>
+            <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.md,.txt,.jpg,.jpeg,.png" />
+          </label>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("plus")} 追加记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function exportJournalMarkdown() {
+    const entries = [...app.state.journalEntries].sort(
+      (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    );
+    const lines = ["# 学迹快记导出", ""];
+    entries.forEach((entry) => {
+      lines.push(`## ${entry.title}`);
+      lines.push("");
+      lines.push(`- 时间：${entry.eventDate || entry.createdAt.slice(0, 10)}`);
+      lines.push(`- 类型：${entry.kind === "activity" ? "活动" : "日记"}`);
+      if (entry.tags.length) {
+        lines.push(`- 标签：${entry.tags.map((tag) => `#${tag}`).join(" ")}`);
+      }
+      lines.push("");
+      lines.push(entry.body);
+      lines.push("");
+      (entry.updates || []).forEach((update) => {
+        lines.push(`### 补记 ${new Date(update.createdAt).toLocaleString("zh-CN")}`);
+        lines.push("");
+        lines.push(update.body);
+        lines.push("");
+      });
+      lines.push("---");
+      lines.push("");
+    });
+    triggerDownload(
+      new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" }),
+      `xueji-journal-${localDateKey()}.md`
+    );
+  }
+
+  function exportJournalJson() {
+    const entries = [...app.state.journalEntries].sort(
+      (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+    );
+    const fileIds = new Set(
+      entries.flatMap((entry) => [
+        ...(entry.fileIds || []),
+        ...(entry.updates || []).flatMap((update) => update.fileIds || [])
+      ])
+    );
+    const payload = {
+      format: "xueji-journal-export",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      includesAttachmentFiles: false,
+      xp: {
+        categories: { ...app.state.xpCategories },
+        weights: { ...app.state.xpWeights },
+        overall: app.state.xp
+      },
+      entries,
+      attachmentMetadata: app.state.attachments.filter((file) => fileIds.has(file.id))
+    };
+    triggerDownload(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json;charset=utf-8"
+      }),
+      `xueji-journal-${localDateKey()}.json`
+    );
+  }
+
   function openPlannerSettingsModal() {
     const planner = app.state.planner;
     openModal({
@@ -4494,6 +4985,34 @@
     });
   }
 
+  function openXpWeightsModal() {
+    openModal({
+      eyebrow: "Growth model",
+      title: "调整一级 XP 权重",
+      body: `
+        <form data-form="xp-weights">
+          <p class="field-hint" style="margin:0 0 14px">一级 XP = 各二级 XP × 对应权重。权重只改变汇总结果，不修改二级积累。</p>
+          <div class="form-grid">
+            ${Object.entries(XP_CATEGORY_META)
+              .map(
+                ([category, meta]) => `
+                  <label class="form-field">
+                    <span>${esc(meta.label)}</span>
+                    <input name="${esc(category)}" type="number" min="0" max="2" step="0.1" value="${esc(app.state.xpWeights[category] ?? 1)}" />
+                  </label>
+                `
+              )
+              .join("")}
+          </div>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存权重</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
   async function exportBackup() {
     showToast("正在整理数据与附件，请稍候。");
     const files = [];
@@ -4689,7 +5208,7 @@
       text,
       savedAt: new Date().toISOString()
     };
-    if (!existing) app.state.xp += 5;
+    if (!existing) awardXp("academic", 5);
     saveState();
     renderPage();
     showToast(existing ? "今日复盘已更新。" : "今日复盘已保存，+5 XP。");
@@ -4778,6 +5297,116 @@
         return;
       }
 
+      if (kind === "journal-entry-save") {
+        const data = new FormData(form);
+        const rawBody = String(data.get("body") || "").trim();
+        if (!rawBody) throw new Error("Journal body is empty");
+        const defaultDate =
+          String(data.get("defaultDate") || app.selectedCalendarDate || localDateKey());
+        const forcedType = String(data.get("forcedType") || "auto");
+        const customTags = String(data.get("customTags") || "")
+          .split(/[\s,，#]+/)
+          .map((tag) => tag.trim())
+          .filter(Boolean);
+        const selectedTags = data.getAll("tags").map(String);
+        const bodyTags = extractJournalTags(rawBody);
+        const tags = [...new Set([...selectedTags, ...customTags, ...bodyTags])].slice(0, 20);
+        const cleanBody = rawBody
+          .replace(/#[^\s#，,。！!？?]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        const parsed = parseJournalText(cleanBody, defaultDate, forcedType);
+        const forcedDate = String(data.get("eventDate") || "");
+        const forcedTime = String(data.get("eventTime") || "");
+        const entryId = uid("journal");
+        const acceptedFiles = await addAttachments(
+          data.getAll("files"),
+          "journal",
+          entryId
+        );
+        const eventDate = forcedDate || parsed.eventDate;
+        const kindValue =
+          forcedType === "activity" ||
+          forcedDate ||
+          (forcedType === "auto" && parsed.kind === "activity")
+            ? "activity"
+            : "diary";
+        const status =
+          kindValue === "activity" && eventDate && eventDate > localDateKey()
+            ? "planned"
+            : "completed";
+        const xpCategory = xpCategoryFromTags(tags);
+        app.state.journalEntries.unshift({
+          id: entryId,
+          kind: kindValue,
+          title: journalTitleFromBody(cleanBody),
+          body: cleanBody,
+          tags,
+          eventDate: kindValue === "activity" ? eventDate : null,
+          startTime: kindValue === "activity" ? forcedTime || parsed.startTime : null,
+          endTime: null,
+          status,
+          createdAt: new Date().toISOString(),
+          updates: [],
+          fileIds: acceptedFiles.map((file) => file.id),
+          xpCategory,
+          xpAwarded: xpCategory ? 5 : 0
+        });
+        if (xpCategory) awardXp(xpCategory, 5);
+        saveState();
+        closeModal();
+        app.recordTab = "journal";
+        renderPage();
+        showToast(xpCategory ? "快记已保存，并记录少量成长。" : "快记已保存。");
+        return;
+      }
+
+      if (kind === "journal-update-save") {
+        const data = new FormData(form);
+        const entry = app.state.journalEntries.find(
+          (item) => item.id === String(data.get("entryId") || "")
+        );
+        const body = String(data.get("updateBody") || "").trim();
+        if (!entry || !body) throw new Error("Missing journal update");
+        const updateId = uid("journal-update");
+        const acceptedFiles = await addAttachments(
+          data.getAll("files"),
+          "journal",
+          entry.id
+        );
+        entry.updates ||= [];
+        entry.updates.push({
+          id: updateId,
+          body,
+          createdAt: new Date().toISOString(),
+          fileIds: acceptedFiles.map((file) => file.id),
+          xpAwarded: entry.xpCategory ? 2 : 0
+        });
+        if (entry.xpCategory) awardXp(entry.xpCategory, 2);
+        saveState();
+        closeModal();
+        app.recordTab = "journal";
+        renderPage();
+        showToast(entry.xpCategory ? "补记已保存，+2 对应维度 XP。" : "补记已保存。");
+        return;
+      }
+
+      if (kind === "xp-weights") {
+        const data = new FormData(form);
+        Object.keys(XP_CATEGORY_META).forEach((category) => {
+          app.state.xpWeights[category] = Math.max(
+            0,
+            Math.min(2, Number(data.get(category)) || 0)
+          );
+        });
+        app.state.xp = calculateOverallXp();
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("成长权重已更新。");
+        return;
+      }
+
       if (kind === "new-task") {
         const data = new FormData(form);
         const title = String(data.get("title") || "").trim();
@@ -4858,7 +5487,7 @@
           fileIds: acceptedFiles.map((file) => file.id),
           xp
         });
-        app.state.xp += xp;
+        awardXp("academic", xp);
         saveState();
         closeModal();
         renderPage();
@@ -5007,7 +5636,7 @@
             })
           );
         }
-        app.state.xp += 15;
+        awardXp(projectXpCategory(project.id), 15);
         saveState();
         closeModal();
         renderPage();
@@ -5173,6 +5802,75 @@
         openQuickAddEntry(actionTarget.dataset.date || app.selectedCalendarDate);
         return;
       }
+      if (action === "calendar-journal-add") {
+        openJournalEntryModal(
+          actionTarget.dataset.date || app.selectedCalendarDate,
+          "activity"
+        );
+        return;
+      }
+      if (action === "open-journal-entry") {
+        openJournalEntryModal(app.selectedCalendarDate, "auto");
+        return;
+      }
+      if (action === "record-tab") {
+        app.recordTab = actionTarget.dataset.tab || "learning";
+        renderPage();
+        return;
+      }
+      if (action === "journal-tag-filter") {
+        app.journalTag = actionTarget.dataset.tag || "all";
+        renderPage();
+        return;
+      }
+      if (action === "journal-update") {
+        openJournalUpdateModal(id);
+        return;
+      }
+      if (action === "export-journal") {
+        exportJournalMarkdown();
+        return;
+      }
+      if (action === "export-journal-json") {
+        exportJournalJson();
+        return;
+      }
+      if (action === "delete-journal") {
+        const entry = app.state.journalEntries.find((item) => item.id === id);
+        if (!entry) return;
+        if (!window.confirm(`删除快记「${entry.title}」？`)) return;
+        if (entry.xpCategory) {
+          const totalAwarded =
+            Number(entry.xpAwarded || 0) +
+            (entry.updates || []).reduce(
+              (sum, update) => sum + Number(update.xpAwarded || 0),
+              0
+            );
+          app.state.xpCategories[entry.xpCategory] = Math.max(
+            0,
+            Number(app.state.xpCategories[entry.xpCategory] || 0) - totalAwarded
+          );
+          app.state.xp = calculateOverallXp();
+        }
+        const fileIds = [
+          ...(entry.fileIds || []),
+          ...(entry.updates || []).flatMap((update) => update.fileIds || [])
+        ];
+        for (const fileId of fileIds) {
+          await deleteFileBlob(fileId);
+        }
+        const fileIdSet = new Set(fileIds);
+        app.state.attachments = app.state.attachments.filter(
+          (file) => !fileIdSet.has(file.id)
+        );
+        app.state.journalEntries = app.state.journalEntries.filter(
+          (item) => item.id !== entry.id
+        );
+        saveState();
+        renderPage();
+        showToast("快记已删除。");
+        return;
+      }
       if (action === "new-task") {
         openNewTaskModal(actionTarget.dataset.owner || "subject:organic");
         return;
@@ -5270,7 +5968,7 @@
         const wasDone = milestone.status === "done";
         milestone.status = wasDone ? "todo" : "done";
         milestone.completedAt = wasDone ? null : new Date().toISOString();
-        if (!wasDone) app.state.xp += 30;
+        if (!wasDone) awardXp(projectXpCategory(project.id), 30);
         saveState();
         renderPage();
         showToast(wasDone ? "里程碑已恢复为待推进。" : "里程碑已完成，+30 XP。");
@@ -5309,6 +6007,10 @@
       }
       if (action === "open-settings") {
         openSettingsModal();
+        return;
+      }
+      if (action === "xp-weights") {
+        openXpWeightsModal();
         return;
       }
       if (action === "choose-import") {
@@ -5368,6 +6070,16 @@
       const cursor = event.target.selectionStart;
       renderPage();
       const input = document.getElementById("record-search");
+      if (input) {
+        input.focus();
+        input.setSelectionRange(cursor, cursor);
+      }
+    }
+    if (event.target.id === "journal-search") {
+      app.journalQuery = event.target.value;
+      const cursor = event.target.selectionStart;
+      renderPage();
+      const input = document.getElementById("journal-search");
       if (input) {
         input.focus();
         input.setSelectionRange(cursor, cursor);

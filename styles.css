@@ -755,6 +755,10 @@ h3 {
   background: var(--coral);
 }
 
+.journal-dot {
+  background: var(--purple);
+}
+
 .calendar-cell.is-selected .calendar-dot {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 38%);
 }
@@ -778,6 +782,11 @@ h3 {
 
 .calendar-agenda-head strong {
   font-size: 0.72rem;
+}
+
+.calendar-agenda-actions {
+  display: flex;
+  gap: 8px;
 }
 
 .calendar-event {
@@ -812,6 +821,10 @@ h3 {
 
 .calendar-event.is-deadline {
   box-shadow: inset 2px 0 0 var(--coral);
+}
+
+.calendar-event.is-journal {
+  background: var(--purple-soft);
 }
 
 .calendar-event.is-done {
@@ -2821,6 +2834,227 @@ h3 {
   gap: 12px;
 }
 
+.record-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 17px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+
+.record-tab {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.record-tab span {
+  margin-left: 4px;
+  opacity: 0.7;
+}
+
+.record-tab.is-active {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 3px 10px rgb(44 50 43 / 8%);
+}
+
+.journal-toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.journal-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.journal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.journal-card {
+  padding: 19px 20px;
+  border: 1px solid rgb(222 216 203 / 86%);
+  border-radius: 18px;
+  background: rgb(255 253 248 / 82%);
+  box-shadow: var(--shadow-sm);
+}
+
+.journal-card-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.journal-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 0.63rem;
+}
+
+.journal-card h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.17rem;
+}
+
+.journal-body {
+  margin: 13px 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.journal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 11px;
+}
+
+.journal-tags span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--green);
+  background: var(--green-soft);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.journal-files {
+  margin-top: 10px;
+}
+
+.journal-updates {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.journal-updates section {
+  padding: 11px 12px;
+  border-left: 2px solid var(--purple);
+  border-radius: 0 10px 10px 0;
+  background: var(--purple-soft);
+}
+
+.journal-updates section > span {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.journal-updates p {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.journal-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.journal-card-foot .text-button {
+  color: var(--muted);
+}
+
+.journal-textarea {
+  min-height: 170px;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.journal-tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.journal-tag-choice {
+  cursor: pointer;
+}
+
+.journal-tag-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.journal-tag-choice span {
+  display: inline-flex;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.journal-tag-choice input:checked + span {
+  color: var(--surface);
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.journal-tag-choice input:focus-visible + span {
+  outline: 3px solid rgb(37 75 61 / 20%);
+  outline-offset: 2px;
+}
+
+.journal-advanced {
+  margin-top: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.journal-advanced summary {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.journal-save-note {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
 .record-card {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
@@ -3069,6 +3303,33 @@ h3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-top: 16px;
+}
+
+.xp-category-list {
+  display: grid;
+  gap: 13px;
+}
+
+.xp-category-item {
+  display: grid;
+  gap: 6px;
+}
+
+.xp-category-item > div:first-child {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xp-category-item strong {
+  font-size: 0.76rem;
+}
+
+.xp-category-item span {
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .achievement-grid {
@@ -3402,6 +3663,44 @@ input[type="file"] {
   display: none;
 }
 
+.quick-capture-button {
+  position: fixed;
+  z-index: 60;
+  right: 24px;
+  bottom: 24px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 17px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  color: var(--surface);
+  background: var(--green);
+  box-shadow: 0 14px 38px rgb(37 75 61 / 24%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.quick-capture-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 42px rgb(37 75 61 / 30%);
+}
+
+.quick-capture-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--lime);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 .hidden {
   display: none !important;
 }
@@ -3631,6 +3930,20 @@ input[type="file"] {
     padding: 16px;
   }
 
+  .journal-toolbar,
+  .journal-card-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .journal-export-actions {
+    justify-content: flex-start;
+  }
+
+  .journal-card-head .button {
+    align-self: flex-start;
+  }
+
   .milestone-summary {
     align-items: flex-start;
   }
@@ -3662,6 +3975,19 @@ input[type="file"] {
     background: rgb(255 253 248 / 92%);
     box-shadow: 0 16px 50px rgb(44 50 43 / 16%);
     backdrop-filter: blur(18px);
+  }
+
+  .quick-capture-button {
+    right: 18px;
+    bottom: 84px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .quick-capture-button span:last-child {
+    display: none;
   }
 
   .mobile-nav-item {

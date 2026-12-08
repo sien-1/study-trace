@@ -90,7 +90,14 @@ foreach ($marker in @(
   'data-form="planner-settings"',
   'data-form="quick-add"',
   'data-form="quick-task-confirm"',
+  'data-form="journal-entry-save"',
+  'data-form="journal-update-save"',
   'data-action="calendar-select-date"',
+  'data-action="open-journal-entry"',
+  'data-action="export-journal"',
+  'data-action="export-journal-json"',
+  'xpCategories',
+  'xpWeights',
   'scheduledDate'
 )) {
   if (-not $scriptText.Contains($marker)) {
