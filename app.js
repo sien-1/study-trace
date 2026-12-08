@@ -1019,6 +1019,7 @@
 
   function loadState() {
     let stored = null;
+    let replacingStoredState = false;
     try {
       stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
     } catch {
@@ -1033,6 +1034,7 @@
     ) {
       app.state = stored;
     } else {
+      replacingStoredState = Boolean(stored);
       app.state = createSeedState();
     }
 
@@ -1041,6 +1043,11 @@
     ensurePlannerState(app.state);
     ensureDailyRoutines(app.state);
     saveState();
+    if (replacingStoredState) {
+      clearFileStore().catch((error) => {
+        console.warn("Could not clear attachments from the previous data version", error);
+      });
+    }
   }
 
   function saveState() {
