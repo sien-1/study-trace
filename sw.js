@@ -1,4 +1,4 @@
-const CACHE_NAME = "study-trace-v0.10.1";
+const CACHE_NAME = "study-trace-v0.11.0";
 const APP_SHELL = [
   "./index.html",
   "./styles.css",

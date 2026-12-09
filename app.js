@@ -42,6 +42,13 @@
     locked: { label: "后续", className: "locked" }
   };
 
+  const LANGUAGE_PRACTICE_SKILLS = {
+    english: ["听力", "阅读", "语法", "写作", "翻译"],
+    japanese: ["文字词汇", "语法", "读解", "听解"]
+  };
+
+  const LANGUAGE_TRIAL_DAYS = 7;
+
   const LEVEL_NAMES = [
     "刚发芽",
     "初识节奏",
@@ -765,6 +772,24 @@
       attachments: [],
       journalEntries: [],
       grammarProgress: {},
+      grammarCompletions: [],
+      languageFocus: {},
+      languageMetrics: {
+        trialStartDate: localDateKey(),
+        vocabulary: [],
+        practice: []
+      },
+      languageRewards: {
+        japanese: {
+          targetName: "JLPT 一年真题会员",
+          targetPoints: 1000,
+          availablePoints: 505,
+          lockedPoints: 100,
+          unlockDate: "2026-12-21",
+          conditionalBonus: 100,
+          updatedAt: null
+        }
+      },
       scheduleRules: catalog.scheduleRules.map((rule) => ({ ...rule, weeks: [...rule.weeks] })),
       languagePlan: catalog.languagePlan
         ? JSON.parse(JSON.stringify(catalog.languagePlan))
@@ -1350,6 +1375,22 @@
         };
       }
     });
+    state.grammarCompletions ||= [];
+    state.languageFocus ||= {};
+    state.languageMetrics ||= {};
+    state.languageMetrics.trialStartDate ||= localDateKey();
+    state.languageMetrics.vocabulary ||= [];
+    state.languageMetrics.practice ||= [];
+    state.languageRewards ||= {};
+    state.languageRewards.japanese ||= {
+      targetName: "JLPT 一年真题会员",
+      targetPoints: 1000,
+      availablePoints: 505,
+      lockedPoints: 100,
+      unlockDate: "2026-12-21",
+      conditionalBonus: 100,
+      updatedAt: null
+    };
     state.planner ||= {};
     state.planner.semesterName ||= "2026 秋季学期";
     state.planner.semesterStartDate ||= "2026-08-31";
@@ -1378,6 +1419,12 @@
         subject.examWindowStart ||= state.planner.examWindowStart;
         subject.examWindowEnd ||= state.planner.examWindowEnd;
         subject.examWeight ||= examDefaults[subject.id];
+      }
+      if (subject.id === "english") {
+        subject.examDate ||= "2027-06-12";
+      }
+      if (subject.id === "japanese") {
+        subject.examDate ||= "2027-07-04";
       }
       subject.knowledgePoints ||= [];
       subject.knowledgePoints.forEach((point) => {
@@ -1553,6 +1600,9 @@
     const progress = grammarProgressFor(entry.id);
     const locked = levelMeta.scope === "locked";
     const editable = !locked && !entry.needsReview;
+    const isFocus =
+      app.state.languageFocus?.japanese?.entryId === entry.id &&
+      app.state.languageFocus?.japanese?.date === localDateKey();
     return `
       <article class="grammar-row${entry.needsReview ? " needs-review" : ""}${locked ? " is-locked" : ""}">
         <span class="grammar-code">${esc(entry.level)} ${entry.order.toString().padStart(3, "0")}</span>
@@ -1567,19 +1617,29 @@
         </div>
         ${
           editable
-            ? `<select
-                class="grammar-status-select"
-                data-action="update-grammar"
-                data-id="${esc(entry.id)}"
-                aria-label="${esc(entry.pattern)}掌握状态"
-              >
-                ${Object.entries(GRAMMAR_STATUS_META)
-                  .map(
-                    ([status, meta]) =>
-                      `<option value="${esc(status)}" ${progress.status === status ? "selected" : ""}>${esc(meta.label)}</option>`
-                  )
-                  .join("")}
-              </select>`
+            ? `<div class="grammar-row-actions">
+                <select
+                  class="grammar-status-select"
+                  data-action="update-grammar"
+                  data-id="${esc(entry.id)}"
+                  aria-label="${esc(entry.pattern)}掌握状态"
+                >
+                  ${Object.entries(GRAMMAR_STATUS_META)
+                    .map(
+                      ([status, meta]) =>
+                        `<option value="${esc(status)}" ${progress.status === status ? "selected" : ""}>${esc(meta.label)}</option>`
+                    )
+                    .join("")}
+                </select>
+                <button
+                  class="grammar-focus-button${isFocus ? " is-active" : ""}"
+                  type="button"
+                  data-action="set-grammar-focus"
+                  data-id="${esc(entry.id)}"
+                  aria-label="设为今日语法重点"
+                  title="设为今日语法重点"
+                >${icon("target")}</button>
+              </div>`
             : locked
               ? `<span class="tiny-badge">${icon("lock")} 后续解锁</span>`
               : grammarStatusBadge(progress.status)
@@ -2634,11 +2694,207 @@
       });
   }
 
+  function languageTrialInfo() {
+    const startDate =
+      app.state.languageMetrics?.trialStartDate || "2026-12-09";
+    const elapsed =
+      Math.floor(
+        (dateFromKey(localDateKey()) - dateFromKey(startDate)) / 86400000
+      ) + 1;
+    const day = Math.max(1, elapsed);
+    return {
+      day,
+      active: day <= LANGUAGE_TRIAL_DAYS,
+      remaining: Math.max(0, LANGUAGE_TRIAL_DAYS - day + 1)
+    };
+  }
+
+  function languageVocabularyForDate(subjectId, dateKey = localDateKey()) {
+    return app.state.languageMetrics.vocabulary
+      .filter(
+        (entry) => entry.subjectId === subjectId && entry.date === dateKey
+      )
+      .reduce(
+        (summary, entry) => ({
+          newCount: summary.newCount + Number(entry.newCount || 0),
+          reviewCount: summary.reviewCount + Number(entry.reviewCount || 0),
+          fuzzyCount: summary.fuzzyCount + Number(entry.fuzzyCount || 0),
+          minutes: summary.minutes + Number(entry.minutes || 0)
+        }),
+        { newCount: 0, reviewCount: 0, fuzzyCount: 0, minutes: 0 }
+      );
+  }
+
+  function languagePracticeForDate(subjectId, dateKey = localDateKey()) {
+    return app.state.languageMetrics.practice
+      .filter(
+        (entry) => entry.subjectId === subjectId && entry.date === dateKey
+      )
+      .reduce(
+        (summary, entry) => ({
+          questionCount:
+            summary.questionCount + Number(entry.questionCount || 0),
+          gradedQuestionCount:
+            summary.gradedQuestionCount +
+            (entry.correctCount === null ||
+            entry.correctCount === undefined ||
+            entry.correctCount === ""
+              ? 0
+              : Number(entry.questionCount || 0)),
+          correctCount: summary.correctCount + Number(entry.correctCount || 0),
+          minutes: summary.minutes + Number(entry.minutes || 0),
+          sets: summary.sets + 1
+        }),
+        {
+          questionCount: 0,
+          gradedQuestionCount: 0,
+          correctCount: 0,
+          minutes: 0,
+          sets: 0
+        }
+      );
+  }
+
+  function languagePracticeAccuracy(summary) {
+    if (!summary.gradedQuestionCount) return null;
+    return Math.round((summary.correctCount / summary.gradedQuestionCount) * 100);
+  }
+
+  function languageSevenDaySummary(subjectId) {
+    const dates = Array.from({ length: 7 }, (_, index) =>
+      dateWithOffset(index - 6)
+    );
+    return dates.map((dateKey) => {
+      const vocabulary = languageVocabularyForDate(subjectId, dateKey);
+      const practice = languagePracticeForDate(subjectId, dateKey);
+      return {
+        dateKey,
+        vocabulary,
+        practice,
+        accuracy: languagePracticeAccuracy(practice)
+      };
+    });
+  }
+
+  function grammarLastCompletion(entryId) {
+    return [...app.state.grammarCompletions]
+      .filter((entry) => entry.grammarId === entryId)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
+  }
+
+  function grammarCompletedOn(entryId, dateKey) {
+    return app.state.grammarCompletions.some(
+      (entry) => entry.grammarId === entryId && entry.date === dateKey
+    );
+  }
+
+  function grammarFocusEntry() {
+    const catalog = japaneseGrammarCatalog();
+    if (!catalog) return null;
+    const today = localDateKey();
+    const manual = app.state.languageFocus?.japanese;
+    if (manual?.entryId && manual.date === today) {
+      const entry = catalog.entries.find((item) => item.id === manual.entryId);
+      const level = catalog.levels.find((item) => item.id === entry?.level);
+      if (entry && level?.scope !== "locked" && !entry.needsReview) {
+        return { entry, manual: true, completed: grammarCompletedOn(entry.id, today) };
+      }
+    }
+
+    const recentCutoff = dateWithOffset(-2);
+    const candidates = catalog.entries.filter((entry) => {
+      if (
+        entry.needsReview ||
+        grammarCompletedOn(entry.id, today) ||
+        grammarProgressFor(entry.id).status === "productive"
+      ) {
+        return false;
+      }
+      const level = catalog.levels.find((item) => item.id === entry.level);
+      if (level?.scope === "locked") return false;
+      const completion = grammarLastCompletion(entry.id);
+      return !completion || completion.date <= recentCutoff;
+    });
+    const statusRank = { recognized: 0, unseen: 1, distinguished: 2 };
+    candidates.sort((a, b) => {
+      const statusDifference =
+        (statusRank[grammarProgressFor(a.id).status] ?? 3) -
+        (statusRank[grammarProgressFor(b.id).status] ?? 3);
+      if (statusDifference) return statusDifference;
+      const levelDifference =
+        (a.level === "N3" ? 0 : a.level === "N4" ? 1 : 2) -
+        (b.level === "N3" ? 0 : b.level === "N4" ? 1 : 2);
+      if (levelDifference) return levelDifference;
+      return a.order - b.order;
+    });
+    return candidates.length
+      ? { entry: candidates[0], manual: false, completed: false }
+      : null;
+  }
+
+  function renderLanguageFocus(subject) {
+    if (subject.id !== "japanese") return "";
+    const focus = grammarFocusEntry();
+    if (!focus) {
+      return `
+        <div class="language-focus-card is-complete">
+          ${icon("circle-check")}
+          <div>
+            <strong>今天没有待推送的 N3 语法</strong>
+            <span>可以进入语法库自己选择回顾内容。</span>
+          </div>
+        </div>
+      `;
+    }
+    const progress = grammarProgressFor(focus.entry.id);
+    return `
+      <div class="language-focus-card${focus.completed ? " is-complete" : ""}">
+        <span class="language-focus-kicker">${focus.completed ? "今日语法已完成" : focus.manual ? "你选择的今日语法" : "今日优先推送"}</span>
+        <strong lang="ja">${esc(focus.entry.pattern)}</strong>
+        <span>${esc(focus.entry.level)} · 第 ${focus.entry.page} 页 · ${esc(GRAMMAR_STATUS_META[progress.status].label)}</span>
+        <div class="language-focus-actions">
+          ${
+            focus.completed
+              ? `<button class="text-button" type="button" data-nav="subjects">去语法库再选一条</button>`
+              : `<button class="button button-small button-primary" type="button" data-action="complete-grammar-round" data-id="${esc(focus.entry.id)}">${icon("circle-check")} 完成本轮</button>
+                 <button class="text-button" type="button" data-action="choose-grammar-focus" data-id="${esc(focus.entry.id)}">${icon("book-open")} 自己选择</button>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLanguageMetrics(subject) {
+    const vocabulary = languageVocabularyForDate(subject.id);
+    const practice = languagePracticeForDate(subject.id);
+    const accuracy = languagePracticeAccuracy(practice);
+    return `
+      <div class="language-metric-grid">
+        <span><strong>${vocabulary.newCount}</strong> 今日新词</span>
+        <span><strong>${vocabulary.reviewCount}</strong> 今日复习</span>
+        <span><strong>${practice.questionCount}</strong> 今日练题</span>
+        <span><strong>${accuracy === null ? "—" : `${accuracy}%`}</strong> 正确率</span>
+      </div>
+      <div class="language-card-actions">
+        <button class="text-button" type="button" data-action="record-language-vocabulary" data-id="${esc(subject.id)}">${icon("plus")} 记录词汇</button>
+        <button class="text-button" type="button" data-action="record-language-practice" data-id="${esc(subject.id)}">${icon("plus")} 记录练题</button>
+      </div>
+    `;
+  }
+
   function renderLanguageCard(subject) {
     const tasks = languageTodayTasks(subject);
     const examDays = subject.examDate
       ? Math.max(0, Math.ceil((dateFromKey(subject.examDate) - new Date()) / 86400000))
       : null;
+    const examLabel =
+      subject.id === "english"
+        ? `六级预计 6/12–19${examDays === null ? "" : ` · 最早 ${examDays} 天`}`
+        : subject.id === "japanese"
+          ? `N3 7/4${examDays === null ? "" : ` · ${examDays} 天`}`
+          : examDays === null
+            ? "长期学习"
+            : `距考试 ${examDays} 天`;
     const taskHtml = tasks.length
       ? tasks
           .slice(0, 3)
@@ -2661,10 +2917,117 @@
             <span class="language-mark" style="--subject-color:${esc(subject.color)}">${subject.id === "english" ? "EN" : "JP"}</span>
             ${esc(subject.name)}
           </div>
-          <span class="language-exam">${examDays === null ? "长期学习" : `距考试 ${examDays} 天`}</span>
+          <span class="language-exam">${esc(examLabel)}</span>
         </div>
         ${taskHtml}
+        ${renderLanguageMetrics(subject)}
+        ${renderLanguageFocus(subject)}
       </div>
+    `;
+  }
+
+  function renderLanguagePerformancePanel(subject) {
+    const week = languageSevenDaySummary(subject.id);
+    const totals = week.reduce(
+      (summary, day) => ({
+        newCount: summary.newCount + day.vocabulary.newCount,
+        reviewCount: summary.reviewCount + day.vocabulary.reviewCount,
+        questionCount: summary.questionCount + day.practice.questionCount,
+        gradedQuestionCount:
+          summary.gradedQuestionCount + day.practice.gradedQuestionCount,
+        correctCount: summary.correctCount + day.practice.correctCount
+      }),
+      {
+        newCount: 0,
+        reviewCount: 0,
+        questionCount: 0,
+        gradedQuestionCount: 0,
+        correctCount: 0
+      }
+    );
+    const accuracy = totals.gradedQuestionCount
+      ? Math.round((totals.correctCount / totals.gradedQuestionCount) * 100)
+      : null;
+    const maxDailyQuestions = Math.max(
+      1,
+      ...week.map((day) => day.practice.questionCount)
+    );
+
+    return `
+      <article class="panel language-performance-panel">
+        <header class="panel-header">
+          <div>
+            <h2>语言实际执行</h2>
+            <p>只记录已经从外部工具带回的结果，不复制词库和题库。</p>
+          </div>
+          <div class="language-card-actions">
+            <button class="button button-soft button-small" type="button" data-action="record-language-vocabulary" data-id="${esc(subject.id)}">${icon("plus")} 词汇</button>
+            <button class="button button-soft button-small" type="button" data-action="record-language-practice" data-id="${esc(subject.id)}">${icon("plus")} 练题</button>
+          </div>
+        </header>
+        <div class="panel-body">
+          <div class="language-week-totals">
+            <div><strong>${totals.newCount}</strong><span>近 7 天新词</span></div>
+            <div><strong>${totals.reviewCount}</strong><span>近 7 天复习</span></div>
+            <div><strong>${totals.questionCount}</strong><span>近 7 天题量</span></div>
+            <div><strong>${accuracy === null ? "—" : `${accuracy}%`}</strong><span>近 7 天正确率</span></div>
+          </div>
+          <div class="language-week-chart" aria-label="近七天练题量">
+            ${week
+              .map(
+                (day) => `
+                  <div class="${day.dateKey === localDateKey() ? "is-today" : ""}">
+                    <span>${new Intl.DateTimeFormat("zh-CN", { weekday: "short" }).format(dateFromKey(day.dateKey))}</span>
+                    <i style="height:${Math.max(5, Math.round(day.practice.questionCount / maxDailyQuestions * 100))}%"></i>
+                    <strong>${day.practice.questionCount || ""}</strong>
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+          <p class="language-performance-note">
+            ${subject.id === "english" ? "英语以词汇维护、听力、写作和翻译为主。" : "日语以识日词汇、N3 语法和 JLPT 分项练题为主。"}
+          </p>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderLanguageRewardPanel() {
+    const reward = app.state.languageRewards?.japanese;
+    if (!reward) return "";
+    const progress = Math.min(
+      100,
+      Math.round(
+        (Number(reward.availablePoints || 0) /
+          Math.max(1, Number(reward.targetPoints || 1000))) *
+          100
+      )
+    );
+    return `
+      <article class="panel language-reward-panel">
+        <header class="panel-header">
+          <div>
+            <h2>识日积分</h2>
+            <p>只做快照，不自动猜测每日随机积分。</p>
+          </div>
+          <button class="text-button" type="button" data-action="update-language-reward">更新</button>
+        </header>
+        <div class="panel-body">
+          <div class="language-reward-balance">
+            <strong>${Number(reward.availablePoints || 0)}</strong>
+            <span>/ ${Number(reward.targetPoints || 1000)} 可用积分</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${progress}%;--progress-color:#947451"></div>
+          </div>
+          <div class="language-reward-meta">
+            <span>${esc(reward.targetName)}</span>
+            <span>冻结 ${Number(reward.lockedPoints || 0)} · 预计 ${esc(formatShortDate(reward.unlockDate))} 解锁</span>
+            ${reward.conditionalBonus ? `<span>条件奖励 ${Number(reward.conditionalBonus)}，到账后手动更新</span>` : ""}
+          </div>
+        </div>
+      </article>
     `;
   }
 
@@ -2918,6 +3281,7 @@
     const review = app.state.reviews[today];
     const currentTasks = app.taskTab === "today" ? todaysTasks : candidateTasks;
     const level = levelInfo();
+    const languageTrial = languageTrialInfo();
 
     viewRoot.innerHTML = `
       ${quickAddPanel()}
@@ -2967,7 +3331,7 @@
             <header class="panel-header">
               <div>
                 <h2>语言保底节奏</h2>
-                <p>英语和日语独立统计，精力充足时再推进进阶任务。</p>
+                <p>${languageTrial.active ? `真实试用第 ${languageTrial.day} / ${LANGUAGE_TRIAL_DAYS} 天，先积累真实数据。` : "首轮七日试用已结束，可以回顾数据并调整下一阶段。"}</p>
               </div>
               <button class="text-button" type="button" data-nav="subjects">查看语言 <span data-icon="arrow-right"></span></button>
             </header>
@@ -3356,6 +3720,7 @@
 
       <div class="detail-grid">
         <div style="display:grid;gap:16px">
+          ${subject.category === "language" ? renderLanguagePerformancePanel(subject) : ""}
           ${subject.id === "japanese" ? renderJapaneseGrammarPanel() : ""}
           <article class="panel">
             <header class="panel-header">
@@ -3434,6 +3799,8 @@
               }
             </div>
           </article>
+
+          ${subject.id === "japanese" ? renderLanguageRewardPanel() : ""}
 
           <article class="panel">
             <header class="panel-header">
@@ -4940,6 +5307,187 @@
     });
   }
 
+  function openLanguageVocabularyModal(subjectId) {
+    const subject = subjectById(subjectId);
+    if (!subject || subject.category !== "language") return;
+    openModal({
+      eyebrow: "Language input",
+      title: `记录${subject.name}词汇`,
+      body: `
+        <form data-form="language-vocabulary">
+          <input type="hidden" name="subjectId" value="${esc(subject.id)}" />
+          <div class="form-grid">
+            <label class="form-field">
+              <span>日期</span>
+              <input name="date" type="date" required value="${localDateKey()}" />
+            </label>
+            <label class="form-field">
+              <span>来源</span>
+              <input name="source" type="text" maxlength="40" value="${subject.id === "japanese" ? "识日" : "不背单词"}" />
+            </label>
+            <label class="form-field">
+              <span>新学词数</span>
+              <input name="newCount" type="number" min="0" max="999" value="0" />
+            </label>
+            <label class="form-field">
+              <span>复习词数</span>
+              <input name="reviewCount" type="number" min="0" max="9999" value="0" />
+            </label>
+            <label class="form-field">
+              <span>模糊词数</span>
+              <input name="fuzzyCount" type="number" min="0" max="9999" value="0" />
+            </label>
+            <label class="form-field">
+              <span>用时（分钟，可选）</span>
+              <input name="minutes" type="number" min="0" max="600" placeholder="例如 20" />
+            </label>
+            <label class="form-field full">
+              <span>备注（可选）</span>
+              <input name="note" type="text" maxlength="160" placeholder="例如：随机拼写只得了 2 分" />
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">只记录数量，不保存具体单词。当天可以多次追加。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存词汇记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openLanguagePracticeModal(subjectId) {
+    const subject = subjectById(subjectId);
+    if (!subject || subject.category !== "language") return;
+    const skills =
+      LANGUAGE_PRACTICE_SKILLS[subject.id] ||
+      LANGUAGE_PRACTICE_SKILLS.english;
+    openModal({
+      eyebrow: "Practice input",
+      title: `记录${subject.name}练题`,
+      body: `
+        <form data-form="language-practice">
+          <input type="hidden" name="subjectId" value="${esc(subject.id)}" />
+          <div class="form-grid">
+            <label class="form-field">
+              <span>日期</span>
+              <input name="date" type="date" required value="${localDateKey()}" />
+            </label>
+            <label class="form-field">
+              <span>题型</span>
+              <select name="skill">
+                ${skills.map((skill) => `<option value="${esc(skill)}">${esc(skill)}</option>`).join("")}
+              </select>
+            </label>
+            <label class="form-field">
+              <span>题数或篇数</span>
+              <input name="questionCount" type="number" min="1" max="999" required value="1" />
+            </label>
+            <label class="form-field">
+              <span>正确数（可选）</span>
+              <input name="correctCount" type="number" min="0" max="999" placeholder="写作可留空" />
+            </label>
+            <label class="form-field">
+              <span>用时（分钟）</span>
+              <input name="minutes" type="number" min="0" max="600" />
+            </label>
+            <label class="form-field">
+              <span>来源</span>
+              <input name="source" type="text" maxlength="60" placeholder="例如 JLPT N3 真题" />
+            </label>
+            <label class="form-field full">
+              <span>最需要记住的错因（可选）</span>
+              <input name="note" type="text" maxlength="180" placeholder="例如：条件表达混淆、长句信息连接丢失" />
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">一次记录一套题或一篇练习，不需要逐题录入。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存练题记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openGrammarCompletionModal(entryId) {
+    const entry = grammarEntryById(entryId);
+    if (!entry) return;
+    openModal({
+      eyebrow: "Grammar round",
+      title: entry.pattern,
+      body: `
+        <form data-form="complete-grammar-round">
+          <input type="hidden" name="entryId" value="${esc(entry.id)}" />
+          <div class="planner-settings-note" style="margin:0 0 14px">
+            ${esc(entry.level)} · 第 ${entry.page} 页
+            ${entry.category ? ` · ${esc(entry.category)}` : ""}
+          </div>
+          <label class="form-field">
+            <span>这次学习的结果</span>
+            <select name="outcome">
+              <option value="review">完成本轮，但还需要复习</option>
+              <option value="productive">已能独立辨析或造句</option>
+            </select>
+          </label>
+          <label class="form-field" style="margin-top:12px">
+            <span>例句、卡点或备注（可选）</span>
+            <textarea name="note" maxlength="500" class="journal-textarea" placeholder="不强制写例句；记录真实的不确定感也可以。"></textarea>
+          </label>
+          <p class="field-hint" style="margin:12px 0 0">“完成本轮”表示今天推进过，不等于永久掌握。能产出和手动完成是两条独立路径。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("circle-check")} 记录完成</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openLanguageRewardModal() {
+    const reward = app.state.languageRewards?.japanese;
+    if (!reward) return;
+    openModal({
+      eyebrow: "Reward snapshot",
+      title: "更新识日积分",
+      body: `
+        <form data-form="language-reward">
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>目标名称</span>
+              <input name="targetName" type="text" required maxlength="80" value="${esc(reward.targetName)}" />
+            </label>
+            <label class="form-field">
+              <span>可用积分</span>
+              <input name="availablePoints" type="number" min="0" max="999999" required value="${esc(reward.availablePoints || 0)}" />
+            </label>
+            <label class="form-field">
+              <span>冻结积分</span>
+              <input name="lockedPoints" type="number" min="0" max="999999" value="${esc(reward.lockedPoints || 0)}" />
+            </label>
+            <label class="form-field">
+              <span>目标积分</span>
+              <input name="targetPoints" type="number" min="1" max="999999" required value="${esc(reward.targetPoints || 1000)}" />
+            </label>
+            <label class="form-field">
+              <span>预计解锁日期</span>
+              <input name="unlockDate" type="date" value="${esc(reward.unlockDate || "")}" />
+            </label>
+            <label class="form-field">
+              <span>条件奖励（可选）</span>
+              <input name="conditionalBonus" type="number" min="0" max="999999" value="${esc(reward.conditionalBonus || 0)}" />
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">冻结积分和条件奖励不会自动算进可用余额。</p>
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存积分快照</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
   function exportJournalMarkdown() {
     const entries = [...app.state.journalEntries].sort(
       (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
@@ -5567,6 +6115,127 @@
             ? "待办已添加。"
             : `已生成 ${recurrenceCount} 个${recurrenceType === "daily" ? "每日" : "每周"}任务。`
         );
+        return;
+      }
+
+      if (kind === "language-vocabulary") {
+        const data = new FormData(form);
+        const subject = subjectById(String(data.get("subjectId") || ""));
+        if (!subject || subject.category !== "language") {
+          throw new Error("Missing vocabulary subject");
+        }
+        const entry = {
+          id: uid("language-vocabulary"),
+          subjectId: subject.id,
+          date: String(data.get("date") || localDateKey()),
+          source: String(data.get("source") || "").trim(),
+          newCount: Math.max(0, Number(data.get("newCount")) || 0),
+          reviewCount: Math.max(0, Number(data.get("reviewCount")) || 0),
+          fuzzyCount: Math.max(0, Number(data.get("fuzzyCount")) || 0),
+          minutes: Math.max(0, Number(data.get("minutes")) || 0),
+          note: String(data.get("note") || "").trim(),
+          createdAt: new Date().toISOString()
+        };
+        if (!entry.newCount && !entry.reviewCount && !entry.fuzzyCount) {
+          throw new Error("Vocabulary counts are empty");
+        }
+        app.state.languageMetrics.vocabulary.unshift(entry);
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(`${subject.name}词汇数量已记录。`);
+        return;
+      }
+
+      if (kind === "language-practice") {
+        const data = new FormData(form);
+        const subject = subjectById(String(data.get("subjectId") || ""));
+        if (!subject || subject.category !== "language") {
+          throw new Error("Missing practice subject");
+        }
+        const questionCount = Math.max(0, Number(data.get("questionCount")) || 0);
+        const rawCorrect = String(data.get("correctCount") || "").trim();
+        const correctCount = rawCorrect
+          ? Math.max(0, Number(rawCorrect) || 0)
+          : null;
+        if (!questionCount) throw new Error("Practice question count is empty");
+        if (correctCount !== null && correctCount > questionCount) {
+          throw new Error("Correct count exceeds question count");
+        }
+        app.state.languageMetrics.practice.unshift({
+          id: uid("language-practice"),
+          subjectId: subject.id,
+          date: String(data.get("date") || localDateKey()),
+          skill: String(data.get("skill") || "").trim(),
+          questionCount,
+          correctCount,
+          minutes: Math.max(0, Number(data.get("minutes")) || 0),
+          source: String(data.get("source") || "").trim(),
+          note: String(data.get("note") || "").trim(),
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(`${subject.name}练题记录已保存。`);
+        return;
+      }
+
+      if (kind === "complete-grammar-round") {
+        const data = new FormData(form);
+        const entry = grammarEntryById(String(data.get("entryId") || ""));
+        if (!entry) throw new Error("Grammar entry is missing");
+        const outcome = String(data.get("outcome") || "review");
+        const date = localDateKey();
+        app.state.grammarCompletions.unshift({
+          id: uid("grammar-completion"),
+          grammarId: entry.id,
+          date,
+          outcome,
+          note: String(data.get("note") || "").trim(),
+          createdAt: new Date().toISOString()
+        });
+        if (outcome === "productive") {
+          app.state.grammarProgress[entry.id] = {
+            status: "productive",
+            updatedAt: new Date().toISOString()
+          };
+        }
+        if (app.state.languageFocus?.japanese?.entryId === entry.id) {
+          app.state.languageFocus.japanese = {
+            entryId: entry.id,
+            date
+          };
+        }
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(
+          outcome === "productive"
+            ? "已记录本轮完成，并标记为能产出。"
+            : "已记录本轮完成，后续仍会回到复习队列。"
+        );
+        return;
+      }
+
+      if (kind === "language-reward") {
+        const data = new FormData(form);
+        app.state.languageRewards.japanese = {
+          targetName: String(data.get("targetName") || "JLPT 一年真题会员"),
+          targetPoints: Math.max(1, Number(data.get("targetPoints")) || 1000),
+          availablePoints: Math.max(0, Number(data.get("availablePoints")) || 0),
+          lockedPoints: Math.max(0, Number(data.get("lockedPoints")) || 0),
+          unlockDate: String(data.get("unlockDate") || ""),
+          conditionalBonus: Math.max(
+            0,
+            Number(data.get("conditionalBonus")) || 0
+          ),
+          updatedAt: new Date().toISOString()
+        };
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("识日积分快照已更新。");
         return;
       }
 
@@ -6239,6 +6908,43 @@
         saveState();
         renderPage();
         showToast("知识点已删除。");
+        return;
+      }
+      if (action === "record-language-vocabulary") {
+        openLanguageVocabularyModal(id);
+        return;
+      }
+      if (action === "record-language-practice") {
+        openLanguagePracticeModal(id);
+        return;
+      }
+      if (action === "complete-grammar-round") {
+        openGrammarCompletionModal(id);
+        return;
+      }
+      if (action === "update-language-reward") {
+        openLanguageRewardModal();
+        return;
+      }
+      if (action === "choose-grammar-focus") {
+        navigate("subject", "japanese");
+        return;
+      }
+      if (action === "set-grammar-focus") {
+        const entry = grammarEntryById(id);
+        const level = japaneseGrammarCatalog()?.levels.find(
+          (item) => item.id === entry?.level
+        );
+        if (!entry || entry.needsReview || level?.scope === "locked") return;
+        app.state.languageFocus.japanese = {
+          entryId: entry.id,
+          date: localDateKey()
+        };
+        const scrollY = window.scrollY;
+        saveState();
+        renderPage();
+        window.scrollTo(0, scrollY);
+        showToast(`已将「${entry.pattern}」设为今日语法重点。`);
         return;
       }
       if (action === "grammar-level") {
