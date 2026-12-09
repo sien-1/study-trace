@@ -84,13 +84,23 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.13.0') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.13.1') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
   -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png') -or
   -not $serviceWorkerText.Contains('./src/core/utils.js') -or
   -not $serviceWorkerText.Contains('./styles/components.css')
 ) {
-  throw "Service worker cache does not include the v0.13.0 modules and styles."
+  throw "Service worker cache does not include the v0.13.1 modules and styles."
+}
+
+$pagesWorkflowText = Get-Content -LiteralPath (
+  Join-Path $root ".github/workflows/pages.yml"
+) -Raw
+if (
+  -not $pagesWorkflowText.Contains("cp -R src _site/") -or
+  -not $pagesWorkflowText.Contains("cp -R styles _site/")
+) {
+  throw "Pages workflow does not publish module and style directories."
 }
 
 Add-Type -AssemblyName System.Drawing

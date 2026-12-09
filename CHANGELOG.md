@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.13.1 · 2026-12-09
+
+### 修复
+
+- 修复 GitHub Pages 发布清单未包含 `src/` 和 `styles/` 的问题。
+- 线上 ES Modules 和拆分后的 CSS 不再返回 404。
+- 部署工作流增加对模块目录和样式目录的复制。
+- Service Worker 缓存升级为 `study-trace-v0.13.1`。
+
 ## v0.13.0 · 2026-12-09
 
 ### 架构

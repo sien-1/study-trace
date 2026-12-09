@@ -37,6 +37,8 @@ jobs:
           cp index.html styles.css app.js manifest.webmanifest sw.js _site/
           cp -R assets _site/
           cp -R data _site/
+          cp -R src _site/
+          cp -R styles _site/
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
