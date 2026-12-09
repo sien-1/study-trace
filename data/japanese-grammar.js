@@ -3,7 +3,7 @@ window.XUEJI_JAPANESE_GRAMMAR = {
     "version":  1,
     "sourceTitle":  "蓝宝书 N1-N5 合订版",
     "verifiedAt":  "2026-12-09",
-    "activeLevel":  "N3",
+    "activeLevel":  "N5",
     "activeExamDate":  "2027-07-04",
     "totalCount":  741,
     "readyCount":  725,

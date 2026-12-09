@@ -1772,7 +1772,7 @@
           <div>
             <span class="subject-kicker">Japanese grammar index</span>
             <h2>日语语法库</h2>
-            <p>${esc(catalog.sourceTitle)} · 741 条目录已建档。N5/N4 用于回顾，N3 是当前主线，N2/N1 暂存。</p>
+            <p>${esc(catalog.sourceTitle)} · 741 条目录已建档。默认从 N5 开始，再进入 N4/N3，N2/N1 暂存。</p>
           </div>
           <div class="grammar-overview">
             <div><strong>${activeReadyEntries.length}</strong><span>正式可学</span></div>

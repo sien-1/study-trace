@@ -72,11 +72,11 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.12.0') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.12.1') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
   -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png')
 ) {
-  throw "Service worker cache does not include the v0.12.0 grammar catalog and icons."
+  throw "Service worker cache does not include the v0.12.1 grammar catalog and icons."
 }
 
 Add-Type -AssemblyName System.Drawing
