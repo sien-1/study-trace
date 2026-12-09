@@ -6,6 +6,7 @@ $requiredFiles = @(
   "styles.css",
   "app.js",
   "data/study-catalog.js",
+  "data/japanese-grammar.js",
   "sw.js",
   "manifest.webmanifest",
   "README.md",
@@ -45,6 +46,9 @@ if (-not $index.Contains('./manifest.webmanifest')) {
 if (-not $index.Contains('./data/study-catalog.js')) {
   throw "index.html does not load the study catalog."
 }
+if (-not $index.Contains('./data/japanese-grammar.js')) {
+  throw "index.html does not load the Japanese grammar catalog."
+}
 
 $catalogText = Get-Content -LiteralPath (Join-Path $root "data/study-catalog.js") -Raw
 foreach ($marker in @('"dataVersion":  4', '"languagePlan"', '"organic"', '"physical"', '"anatomy"')) {
@@ -54,6 +58,53 @@ foreach ($marker in @('"dataVersion":  4', '"languagePlan"', '"organic"', '"phys
 }
 if ($catalogText -match '姓名|学号|身份证|联系电话') {
   throw "Study catalog contains a personal identifier field."
+}
+
+$serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
+if (
+  -not $serviceWorkerText.Contains('study-trace-v0.10.0') -or
+  -not $serviceWorkerText.Contains('./data/japanese-grammar.js')
+) {
+  throw "Service worker cache does not include the v0.10.0 grammar catalog."
+}
+
+$grammarText = Get-Content -LiteralPath (Join-Path $root "data/japanese-grammar.js") -Raw
+$grammarMatch = [regex]::Match(
+  $grammarText,
+  '^window\.XUEJI_JAPANESE_GRAMMAR\s*=\s*([\s\S]*);\s*$'
+)
+if (-not $grammarMatch.Success) {
+  throw "Japanese grammar catalog has an invalid wrapper."
+}
+$grammar = $grammarMatch.Groups[1].Value | ConvertFrom-Json
+if (
+  $grammar.format -ne "xueji-japanese-grammar-index" -or
+  $grammar.totalCount -ne 741 -or
+  $grammar.entries.Count -ne 741 -or
+  $grammar.readyCount -ne 725 -or
+  $grammar.reviewCount -ne 16
+) {
+  throw "Japanese grammar catalog metadata or counts are invalid."
+}
+$grammarLevelCounts = @{}
+$grammar.entries | Group-Object level | ForEach-Object {
+  $grammarLevelCounts[$_.Name] = $_.Count
+}
+foreach ($expected in @{ N5 = 120; N4 = 130; N3 = 140; N2 = 150; N1 = 201 }.GetEnumerator()) {
+  if ($grammarLevelCounts[$expected.Key] -ne $expected.Value) {
+    throw "Japanese grammar level $($expected.Key) has an invalid count."
+  }
+}
+if (
+  @($grammar.entries | Where-Object {
+    -not $_.id -or -not $_.pattern -or -not $_.page -or
+    ($_.needsReview -and -not $_.reviewReason)
+  }).Count
+) {
+  throw "Japanese grammar catalog contains incomplete entries."
+}
+if (@($grammar.entries.id | Select-Object -Unique).Count -ne 741) {
+  throw "Japanese grammar catalog contains duplicate IDs."
 }
 
 $forbiddenFiles = Get-ChildItem -LiteralPath $root -Recurse -File |
@@ -96,6 +147,10 @@ foreach ($marker in @(
   'data-action="open-journal-entry"',
   'data-action="export-journal"',
   'data-action="export-journal-json"',
+  'data-action="update-grammar"',
+  'data-action="grammar-level"',
+  'grammarProgress',
+  'XUEJI_JAPANESE_GRAMMAR',
   'xpCategories',
   'xpWeights',
   'scheduledDate'

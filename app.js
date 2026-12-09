@@ -29,6 +29,19 @@
     mastered: { label: "已掌握", value: 100 }
   };
 
+  const GRAMMAR_STATUS_META = {
+    unseen: { label: "未开始", value: 0 },
+    recognized: { label: "能识别", value: 34 },
+    distinguished: { label: "能辨析", value: 68 },
+    productive: { label: "能产出", value: 100 }
+  };
+
+  const GRAMMAR_LEVEL_SCOPE_META = {
+    review: { label: "回顾", className: "review" },
+    active: { label: "当前", className: "active" },
+    locked: { label: "后续", className: "locked" }
+  };
+
   const LEVEL_NAMES = [
     "刚发芽",
     "初识节奏",
@@ -49,6 +62,10 @@
     recordQuery: "",
     journalQuery: "",
     journalTag: "all",
+    grammarLevel: "N3",
+    grammarStatus: "all",
+    grammarQuery: "",
+    grammarLimit: 80,
     calendarMonth: localDateKey().slice(0, 7),
     selectedCalendarDate: localDateKey(),
     activeModal: null,
@@ -497,6 +514,9 @@
       sprout: '<path d="M12 21V9"/><path d="M12 14c-4.5 0-8-3-8-8 4.5 0 8 3 8 8Z"/><path d="M12 17c4.5 0 8-3 8-8-4.5 0-8 3-8 8Z"/>',
       "settings-2": '<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
       "database-backup": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3 1.3 0 2.6-.1 3.7-.4"/><path d="M4 11v6c0 1.7 3.6 3 8 3"/><path d="M18 15v6"/><path d="m15 18 3-3 3 3"/>',
+      database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+      "alert-circle": '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/>',
+      lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
       plus: '<path d="M12 5v14M5 12h14"/>',
       check: '<path d="m5 12 4 4L19 6"/>',
       x: '<path d="m18 6-12 12M6 6l12 12"/>',
@@ -744,6 +764,7 @@
       logs: [],
       attachments: [],
       journalEntries: [],
+      grammarProgress: {},
       scheduleRules: catalog.scheduleRules.map((rule) => ({ ...rule, weeks: [...rule.weeks] })),
       languagePlan: catalog.languagePlan
         ? JSON.parse(JSON.stringify(catalog.languagePlan))
@@ -1320,6 +1341,15 @@
       entry.updates ||= [];
       entry.fileIds ||= [];
     });
+    state.grammarProgress ||= {};
+    Object.entries(state.grammarProgress).forEach(([grammarId, progress]) => {
+      if (!progress || !Object.hasOwn(GRAMMAR_STATUS_META, progress.status)) {
+        state.grammarProgress[grammarId] = {
+          status: "unseen",
+          updatedAt: null
+        };
+      }
+    });
     state.planner ||= {};
     state.planner.semesterName ||= "2026 秋季学期";
     state.planner.semesterStartDate ||= "2026-08-31";
@@ -1482,6 +1512,248 @@
       0
     );
     return Math.round(total / subject.knowledgePoints.length);
+  }
+
+  function japaneseGrammarCatalog() {
+    const catalog = window.XUEJI_JAPANESE_GRAMMAR;
+    return catalog?.entries?.length ? catalog : null;
+  }
+
+  function grammarProgressFor(entryId) {
+    const progress = app.state.grammarProgress?.[entryId];
+    const status = Object.hasOwn(GRAMMAR_STATUS_META, progress?.status)
+      ? progress.status
+      : "unseen";
+    return {
+      status,
+      updatedAt: progress?.updatedAt || null
+    };
+  }
+
+  function grammarStatusCounts(entries) {
+    const counts = Object.fromEntries(
+      Object.keys(GRAMMAR_STATUS_META).map((status) => [status, 0])
+    );
+    entries.forEach((entry) => {
+      counts[grammarProgressFor(entry.id).status] += 1;
+    });
+    return counts;
+  }
+
+  function grammarEntryById(entryId) {
+    return japaneseGrammarCatalog()?.entries.find((entry) => entry.id === entryId) || null;
+  }
+
+  function grammarStatusBadge(status) {
+    const label = GRAMMAR_STATUS_META[status]?.label || "未开始";
+    return `<span class="grammar-status-badge status-${esc(status)}">${esc(label)}</span>`;
+  }
+
+  function renderGrammarRow(entry, levelMeta) {
+    const progress = grammarProgressFor(entry.id);
+    const locked = levelMeta.scope === "locked";
+    const editable = !locked && !entry.needsReview;
+    return `
+      <article class="grammar-row${entry.needsReview ? " needs-review" : ""}${locked ? " is-locked" : ""}">
+        <span class="grammar-code">${esc(entry.level)} ${entry.order.toString().padStart(3, "0")}</span>
+        <div class="grammar-copy">
+          <strong lang="ja">${esc(entry.pattern)}</strong>
+          <span>
+            ${entry.category ? `${esc(entry.category)} · ` : ""}
+            第 ${entry.page} 页
+            ${entry.needsReview ? `<em class="tiny-badge warning">${icon("alert-circle")} 待核对</em>` : ""}
+          </span>
+          ${entry.needsReview && entry.reviewReason ? `<small>${esc(entry.reviewReason)}</small>` : ""}
+        </div>
+        ${
+          editable
+            ? `<select
+                class="grammar-status-select"
+                data-action="update-grammar"
+                data-id="${esc(entry.id)}"
+                aria-label="${esc(entry.pattern)}掌握状态"
+              >
+                ${Object.entries(GRAMMAR_STATUS_META)
+                  .map(
+                    ([status, meta]) =>
+                      `<option value="${esc(status)}" ${progress.status === status ? "selected" : ""}>${esc(meta.label)}</option>`
+                  )
+                  .join("")}
+              </select>`
+            : locked
+              ? `<span class="tiny-badge">${icon("lock")} 后续解锁</span>`
+              : grammarStatusBadge(progress.status)
+        }
+      </article>
+    `;
+  }
+
+  function renderJapaneseGrammarPanel() {
+    const catalog = japaneseGrammarCatalog();
+    if (!catalog) {
+      return `
+        <article class="panel">
+          ${emptyState(
+            "book-open",
+            "语法库没有加载",
+            "请确认 data/japanese-grammar.js 已随页面一起加载。"
+          )}
+        </article>
+      `;
+    }
+
+    if (!catalog.levels.some((level) => level.id === app.grammarLevel)) {
+      app.grammarLevel = catalog.activeLevel || catalog.levels[0]?.id || "N3";
+    }
+    const selectedLevel =
+      catalog.levels.find((level) => level.id === app.grammarLevel) ||
+      catalog.levels.find((level) => level.id === catalog.activeLevel) ||
+      catalog.levels[0];
+    const levelEntries = catalog.entries.filter(
+      (entry) => entry.level === selectedLevel.id
+    );
+    const readyLevelEntries = levelEntries.filter((entry) => !entry.needsReview);
+    const counts = grammarStatusCounts(readyLevelEntries);
+    const activeEntries = catalog.entries.filter((entry) => {
+      const level = catalog.levels.find((item) => item.id === entry.level);
+      return level?.scope !== "locked";
+    });
+    const activeReadyEntries = activeEntries.filter((entry) => !entry.needsReview);
+    const activeCounts = grammarStatusCounts(activeReadyEntries);
+    const activePending = activeEntries.filter((entry) => entry.needsReview).length;
+    const touched = activeReadyEntries.filter(
+      (entry) => grammarProgressFor(entry.id).status !== "unseen"
+    ).length;
+    const usable =
+      activeCounts.distinguished + activeCounts.productive;
+    const examDays = catalog.activeExamDate
+      ? Math.max(
+          0,
+          Math.ceil(
+            (dateFromKey(catalog.activeExamDate) - new Date()) / 86400000
+          )
+        )
+      : null;
+    const query = app.grammarQuery.trim().toLowerCase();
+    const filtered = levelEntries.filter((entry) => {
+      const status = grammarProgressFor(entry.id).status;
+      const statusMatches =
+        app.grammarStatus === "all" ||
+        (app.grammarStatus === "pending" && entry.needsReview) ||
+        (!entry.needsReview &&
+          app.grammarStatus !== "pending" &&
+          status === app.grammarStatus);
+      const queryMatches =
+        !query ||
+        `${entry.pattern} ${entry.category} ${entry.page}`
+          .toLowerCase()
+          .includes(query);
+      return statusMatches && queryMatches;
+    });
+    const visible = filtered.slice(0, app.grammarLimit);
+    const remaining = Math.max(0, filtered.length - visible.length);
+    const pendingCount = levelEntries.filter((entry) => entry.needsReview).length;
+    const statusFilters = [
+      ["all", "全部", levelEntries.length],
+      ...Object.entries(GRAMMAR_STATUS_META).map(([status, meta]) => [
+        status,
+        meta.label,
+        counts[status]
+      ]),
+      ["pending", "待核对", pendingCount]
+    ];
+
+    return `
+      <article class="panel grammar-panel">
+        <header class="panel-header grammar-panel-header">
+          <div>
+            <span class="subject-kicker">Japanese grammar index</span>
+            <h2>日语语法库</h2>
+            <p>${esc(catalog.sourceTitle)} · 741 条目录已建档。N5/N4 用于回顾，N3 是当前主线，N2/N1 暂存。</p>
+          </div>
+          <div class="grammar-overview">
+            <div><strong>${activeReadyEntries.length}</strong><span>正式可学</span></div>
+            <div><strong>${touched}</strong><span>已经开始</span></div>
+            <div><strong>${usable}</strong><span>能辨析/产出</span></div>
+            <div><strong>${activePending}</strong><span>待核对</span></div>
+          </div>
+        </header>
+        <div class="panel-body grammar-panel-body">
+          <div class="grammar-context-note">
+            <span>${icon("target")} ${examDays === null ? "N3 为当前考试层级" : `距 N3 考试约 ${examDays} 天`}</span>
+            <span>${icon("database")} ${catalog.readyCount} 条可用 · ${catalog.reviewCount} 条待核对</span>
+          </div>
+          <div class="grammar-level-tabs" aria-label="语法级别">
+            ${catalog.levels
+              .map((level) => {
+                const scope = GRAMMAR_LEVEL_SCOPE_META[level.scope];
+                return `
+                  <button
+                    class="grammar-level-tab scope-${esc(scope.className)}${level.id === selectedLevel.id ? " is-active" : ""}"
+                    type="button"
+                    data-action="grammar-level"
+                    data-level="${esc(level.id)}"
+                  >
+                    <strong>${esc(level.label)}</strong>
+                    <span>${level.count} 条 · ${esc(scope.label)}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+          <div class="grammar-toolbar">
+            <div class="search-box">
+              ${icon("search")}
+              <input
+                id="grammar-search"
+                type="search"
+                value="${esc(app.grammarQuery)}"
+                placeholder="搜索句型、分类或页码"
+                aria-label="搜索语法"
+              />
+            </div>
+            <span class="tiny-badge">${esc(selectedLevel.label)} · ${levelEntries.length} 条</span>
+          </div>
+          <div class="filter-row grammar-status-filters" aria-label="语法状态筛选">
+            ${statusFilters
+              .map(
+                ([status, label, count]) => `
+                  <button
+                    class="filter-button${app.grammarStatus === status ? " is-active" : ""}"
+                    type="button"
+                    data-action="grammar-status"
+                    data-status="${esc(status)}"
+                  >${esc(label)} <span>${count}</span></button>
+                `
+              )
+              .join("")}
+          </div>
+          ${
+            selectedLevel.scope === "locked"
+              ? `<div class="grammar-locked-note">${icon("lock")} <span><strong>${esc(selectedLevel.label)} 是后续层级。</strong> 当前可以查看和搜索，但不能更新掌握状态；完成 N3 阶段后再启用。</span></div>`
+              : `<div class="grammar-level-summary">
+                  <span>${selectedLevel.scope === "review" ? "回顾策略：只复习不确定或无法辨析的点" : "当前策略：先识别，再辨析，最后用造句或翻译验证产出"}</span>
+                </div>`
+          }
+          <section class="grammar-list" aria-label="${esc(selectedLevel.label)} 语法列表">
+            ${
+              visible.length
+                ? visible.map((entry) => renderGrammarRow(entry, selectedLevel)).join("")
+                : emptyState(
+                    "search",
+                    "没有匹配的语法",
+                    "换一个关键词或状态筛选试试。"
+                  )
+            }
+          </section>
+          ${
+            remaining
+              ? `<button class="button button-soft button-small grammar-load-more" type="button" data-action="grammar-show-more">${icon("plus")} 再显示 ${Math.min(80, remaining)} 条</button>`
+              : `<p class="grammar-result-count">已显示 ${filtered.length} 条</p>`
+          }
+        </div>
+      </article>
+    `;
   }
 
   function shortSubjectName(subject) {
@@ -3084,6 +3356,7 @@
 
       <div class="detail-grid">
         <div style="display:grid;gap:16px">
+          ${subject.id === "japanese" ? renderJapaneseGrammarPanel() : ""}
           <article class="panel">
             <header class="panel-header">
               <div>
@@ -5676,6 +5949,31 @@
     showToast("知识点状态已更新。");
   }
 
+  function updateGrammarStatus(select) {
+    const entry = grammarEntryById(select.dataset.id);
+    const level = japaneseGrammarCatalog()?.levels.find(
+      (item) => item.id === entry?.level
+    );
+    if (
+      !entry ||
+      entry.needsReview ||
+      level?.scope === "locked" ||
+      !Object.hasOwn(GRAMMAR_STATUS_META, select.value)
+    ) {
+      return;
+    }
+    app.state.grammarProgress ||= {};
+    app.state.grammarProgress[entry.id] = {
+      status: select.value,
+      updatedAt: new Date().toISOString()
+    };
+    const scrollY = window.scrollY;
+    saveState();
+    renderPage();
+    window.scrollTo(0, scrollY);
+    showToast(`语法状态已更新为“${GRAMMAR_STATUS_META[select.value].label}”。`);
+  }
+
   function parseHash() {
     const raw = window.location.hash.replace(/^#/, "");
     if (!raw) return { view: "today", id: null };
@@ -5943,6 +6241,31 @@
         showToast("知识点已删除。");
         return;
       }
+      if (action === "grammar-level") {
+        const level = String(actionTarget.dataset.level || "");
+        if (!japaneseGrammarCatalog()?.levels.some((item) => item.id === level)) {
+          return;
+        }
+        app.grammarLevel = level;
+        app.grammarStatus = "all";
+        app.grammarLimit = 80;
+        renderPage();
+        return;
+      }
+      if (action === "grammar-status") {
+        const status = String(actionTarget.dataset.status || "all");
+        const allowed = ["all", "pending", ...Object.keys(GRAMMAR_STATUS_META)];
+        if (!allowed.includes(status)) return;
+        app.grammarStatus = status;
+        app.grammarLimit = 80;
+        renderPage();
+        return;
+      }
+      if (action === "grammar-show-more") {
+        app.grammarLimit += 80;
+        renderPage();
+        return;
+      }
       if (action === "subject-filter") {
         app.subjectFilter = actionTarget.dataset.filter;
         renderPage();
@@ -6057,6 +6380,10 @@
       updateKnowledgeStatus(target);
       return;
     }
+    if (target.matches('select[data-action="update-grammar"]')) {
+      updateGrammarStatus(target);
+      return;
+    }
     if (target.id === "backup-import") {
       importBackup(target.files?.[0]).finally(() => {
         target.value = "";
@@ -6065,6 +6392,17 @@
   }
 
   function handleInput(event) {
+    if (event.target.id === "grammar-search") {
+      app.grammarQuery = event.target.value;
+      app.grammarLimit = 80;
+      const cursor = event.target.selectionStart;
+      renderPage();
+      const input = document.getElementById("grammar-search");
+      if (input) {
+        input.focus();
+        input.setSelectionRange(cursor, cursor);
+      }
+    }
     if (event.target.id === "record-search") {
       app.recordQuery = event.target.value;
       const cursor = event.target.selectionStart;
