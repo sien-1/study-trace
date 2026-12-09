@@ -318,3 +318,19 @@
 - N3 默认展示，待核对项有明确标记。
 - 语法状态刷新后保留。
 - 390 px 视口无横向溢出。
+
+## v0.10.1 修复
+
+### PWA 启动图标
+
+- 普通图标与 maskable 图标必须使用不同文件并分别声明。
+- 提供 192 px、512 px 普通图标和 192 px、512 px maskable 图标。
+- Apple Touch Icon 使用同一可验证图标源重新生成。
+- 图标四角必须为不透明深绿色，避免出现大面积白块。
+- Manifest 必须包含 `mobile-web-app-capable` 对应的页面元数据。
+- Service Worker 缓存版本升级并包含全部启动图标。
+
+### HarmonyOS 边界
+
+- HarmonyOS 7 属于纯血鸿蒙，不安装普通 Android APK。
+- PWA 图标修复不承诺消除浏览器外壳；独立窗口需要后续 ArkWeb HAP。

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.10.1 · 2026-12-09
+
+### 修复
+
+- 修复 192 px 桌面图标和 Apple Touch Icon 错误生成为大面积白块的问题。
+- 重新生成完整绿色背景的 192、180、512 px 图标。
+- 增加独立的 192/512 px maskable 图标，避免鸿蒙桌面遮罩读取普通图标。
+- Manifest 分别声明普通图标和 maskable 图标。
+- 补充 PWA 的 `mobile-web-app-capable` 元数据。
+- Service Worker 缓存升级为 `study-trace-v0.10.1`，并缓存全部启动图标。
+
 ## v0.10.0 · 2026-12-09
 
 ### 新增

@@ -1,4 +1,4 @@
-const CACHE_NAME = "study-trace-v0.10.0";
+const CACHE_NAME = "study-trace-v0.10.1";
 const APP_SHELL = [
   "./index.html",
   "./styles.css",
@@ -8,6 +8,9 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/icon-maskable-192.png",
+  "./assets/icon-maskable-512.png",
+  "./assets/apple-touch-icon.png",
   "./assets/icon.svg"
 ];
 

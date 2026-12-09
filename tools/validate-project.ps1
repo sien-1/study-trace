@@ -13,6 +13,11 @@ $requiredFiles = @(
   "WORKLOG.md",
   "CHANGELOG.md",
   ".gitignore",
+  "assets/icon-192.png",
+  "assets/icon-512.png",
+  "assets/icon-maskable-192.png",
+  "assets/icon-maskable-512.png",
+  "assets/apple-touch-icon.png",
   "docs/requirements.md",
   "docs/page-flow.md",
   "docs/sop-checklist.md"
@@ -40,6 +45,11 @@ $manifest = Get-Content -LiteralPath (Join-Path $root "manifest.webmanifest") -R
 if ($manifest.display -ne "standalone" -or -not $manifest.icons) {
   throw "PWA manifest is missing standalone display or icons."
 }
+$maskableIcons = @($manifest.icons | Where-Object { $_.purpose -match "maskable" })
+$regularIcons = @($manifest.icons | Where-Object { $_.purpose -eq "any" })
+if ($maskableIcons.Count -lt 2 -or $regularIcons.Count -lt 2) {
+  throw "PWA manifest must declare separate regular and maskable icons."
+}
 if (-not $index.Contains('./manifest.webmanifest')) {
   throw "index.html does not reference the PWA manifest."
 }
@@ -62,10 +72,25 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.10.0') -or
-  -not $serviceWorkerText.Contains('./data/japanese-grammar.js')
+  -not $serviceWorkerText.Contains('study-trace-v0.10.1') -or
+  -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
+  -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png')
 ) {
-  throw "Service worker cache does not include the v0.10.0 grammar catalog."
+  throw "Service worker cache does not include the v0.10.1 grammar catalog and icons."
+}
+
+Add-Type -AssemblyName System.Drawing
+foreach ($iconName in @("icon-192.png", "apple-touch-icon.png")) {
+  $iconPath = Join-Path $root "assets/$iconName"
+  $icon = [System.Drawing.Bitmap]::new($iconPath)
+  try {
+    $corner = $icon.GetPixel(0, 0)
+    if ($corner.A -lt 250 -or $corner.R -gt 80 -or $corner.G -gt 110 -or $corner.B -gt 90) {
+      throw "Launcher icon $iconName does not have the expected opaque green background."
+    }
+  } finally {
+    $icon.Dispose()
+  }
 }
 
 $grammarText = Get-Content -LiteralPath (Join-Path $root "data/japanese-grammar.js") -Raw
