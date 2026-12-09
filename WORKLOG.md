@@ -22,6 +22,10 @@
 
 - HarmonyOS 7 为纯血鸿蒙，不支持普通 Android APK，原生安装包需要 HAP。
 - 当前先修复 PWA 图标；若浏览器安装仍不理想，再做 ArkWeb HAP 壳。
+- 发布提交：`d2e95a9 修复v0.10.1鸿蒙桌面图标`。
+- GitHub Actions `Validate` 工作流 `48256120408` 成功。
+- GitHub Actions `Deploy GitHub Pages` 工作流 `48256120545` 成功，运行 32。
+- 线上 Manifest 已确认包含普通图标和 maskable 图标，Service Worker 缓存为 `study-trace-v0.10.1`。
 
 ## 2026-12-09 · v0.10.0 日语语法库
 
