@@ -287,6 +287,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\validate-project.ps1
 
 - [需求基线](docs/requirements.md)
 - [页面流程](docs/page-flow.md)
+- [组件开发与验证 SOP](docs/component-sop.md)
 - [SOP 裁剪对照](docs/sop-checklist.md)
 - [工作日志](WORKLOG.md)
 - [更新日志](CHANGELOG.md)

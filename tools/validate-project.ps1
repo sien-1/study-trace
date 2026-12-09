@@ -20,6 +20,7 @@ $requiredFiles = @(
   "assets/apple-touch-icon.png",
   "docs/requirements.md",
   "docs/page-flow.md",
+  "docs/component-sop.md",
   "docs/sop-checklist.md"
 )
 
