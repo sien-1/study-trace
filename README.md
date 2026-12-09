@@ -1,6 +1,6 @@
 # 学迹 · Study Trace
 
-一个面向大学生日常学习节奏的本地优先学习工作台：用任务推动行动，用学习记录沉淀证据，用知识点、语言能力和项目进展反馈长期变化。当前版本为 `v0.12.1`。
+一个面向大学生日常学习节奏的本地优先学习工作台：用任务推动行动，用学习记录沉淀证据，用知识点、语言能力和项目进展反馈长期变化。当前版本为 `v0.13.0`。
 
 [在线体验](https://sien-1.github.io/study-trace/) · [需求基线](docs/requirements.md) · [页面流程](docs/page-flow.md) · [工作日志](WORKLOG.md)
 
@@ -108,6 +108,8 @@ flowchart LR
 ## 技术选择
 
 - 使用原生 HTML、CSS 和 JavaScript，降低首版依赖与部署复杂度；
+- 核心工具、图标、文件存储、基础样式、组件样式和响应式样式已拆为独立模块；
+- `app.js` 逐步变为路由、事件编排和业务模块入口，而不是所有逻辑的唯一容器；
 - 状态存于 `localStorage`，文件存于 `IndexedDB`，保持本地优先；
 - 通过 JSON 备份把业务状态和文件内容绑定在一起，便于换设备恢复；
 - 通过 Manifest 和 Service Worker 提供可安装、可离线打开的应用外壳；
@@ -158,6 +160,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\validate-project.ps1
 - `pages.yml`：`main` 分支自动发布 GitHub Pages。
 
 ## 路线图
+
+### v0.13 · 代码稳定化
+
+- [x] 使用原生 ES Modules，不引入前端框架和构建工具。
+- [x] 抽出日期、时间、转义、ID 和格式化工具。
+- [x] 抽出 SVG 图标模块。
+- [x] 抽出 IndexedDB 文件存储模块。
+- [x] 拆分基础样式、组件样式和响应式样式。
+- [x] 保留原 localStorage key、数据版本、URL 和备份格式。
+- [x] 补充代码架构和依赖方向文档。
+- [x] 现有专项与完整浏览器回归保持不变。
 
 ### v0.12 · 语法笔记与 N5 起步
 
@@ -287,6 +300,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\validate-project.ps1
 
 - [需求基线](docs/requirements.md)
 - [页面流程](docs/page-flow.md)
+- [代码架构](docs/architecture.md)
 - [组件开发与验证 SOP](docs/component-sop.md)
 - [SOP 裁剪对照](docs/sop-checklist.md)
 - [工作日志](WORKLOG.md)

@@ -1,8 +1,14 @@
-const CACHE_NAME = "study-trace-v0.12.1";
+const CACHE_NAME = "study-trace-v0.13.0";
 const APP_SHELL = [
   "./index.html",
   "./styles.css",
+  "./styles/base.css",
+  "./styles/components.css",
+  "./styles/responsive.css",
   "./app.js",
+  "./src/core/utils.js",
+  "./src/core/icons.js",
+  "./src/core/files.js",
   "./data/study-catalog.js",
   "./data/japanese-grammar.js",
   "./manifest.webmanifest",

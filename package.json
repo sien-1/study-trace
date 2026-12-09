@@ -1,0 +1,9 @@
+{
+  "name": "study-trace",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "powershell -NoProfile -ExecutionPolicy Bypass -File ./tools/validate-project.ps1"
+  }
+}

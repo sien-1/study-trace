@@ -4,7 +4,13 @@ $root = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 $requiredFiles = @(
   "index.html",
   "styles.css",
+  "styles/base.css",
+  "styles/components.css",
+  "styles/responsive.css",
   "app.js",
+  "src/core/utils.js",
+  "src/core/icons.js",
+  "src/core/files.js",
   "data/study-catalog.js",
   "data/japanese-grammar.js",
   "sw.js",
@@ -12,6 +18,7 @@ $requiredFiles = @(
   "README.md",
   "WORKLOG.md",
   "CHANGELOG.md",
+  "package.json",
   ".gitignore",
   "assets/icon-192.png",
   "assets/icon-512.png",
@@ -20,6 +27,7 @@ $requiredFiles = @(
   "assets/apple-touch-icon.png",
   "docs/requirements.md",
   "docs/page-flow.md",
+  "docs/architecture.md",
   "docs/component-sop.md",
   "docs/sop-checklist.md"
 )
@@ -57,6 +65,9 @@ if (-not $index.Contains('./manifest.webmanifest')) {
 if (-not $index.Contains('./data/study-catalog.js')) {
   throw "index.html does not load the study catalog."
 }
+if (-not $index.Contains('<script type="module" src="./app.js">')) {
+  throw "index.html does not load app.js as an ES module."
+}
 if (-not $index.Contains('./data/japanese-grammar.js')) {
   throw "index.html does not load the Japanese grammar catalog."
 }
@@ -73,11 +84,13 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.12.1') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.13.0') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
-  -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png')
+  -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png') -or
+  -not $serviceWorkerText.Contains('./src/core/utils.js') -or
+  -not $serviceWorkerText.Contains('./styles/components.css')
 ) {
-  throw "Service worker cache does not include the v0.12.1 grammar catalog and icons."
+  throw "Service worker cache does not include the v0.13.0 modules and styles."
 }
 
 Add-Type -AssemblyName System.Drawing
@@ -150,9 +163,16 @@ if ($forbiddenFiles) {
 
 $node = Get-Command node -ErrorAction SilentlyContinue
 if ($node) {
-  & $node.Source --check (Join-Path $root "app.js")
-  if ($LASTEXITCODE -ne 0) {
-    throw "JavaScript syntax check failed."
+  foreach ($jsRelativePath in @(
+    "app.js",
+    "src/core/utils.js",
+    "src/core/icons.js",
+    "src/core/files.js"
+  )) {
+    & $node.Source --check (Join-Path $root $jsRelativePath)
+    if ($LASTEXITCODE -ne 0) {
+      throw "JavaScript syntax check failed: $jsRelativePath"
+    }
   }
   Write-Host "PASS: JavaScript syntax"
 } else {
