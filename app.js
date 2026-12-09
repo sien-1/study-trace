@@ -69,7 +69,7 @@
     recordQuery: "",
     journalQuery: "",
     journalTag: "all",
-    grammarLevel: "N3",
+    grammarLevel: "N5",
     grammarStatus: "all",
     grammarQuery: "",
     grammarLimit: 80,
@@ -773,6 +773,8 @@
       journalEntries: [],
       grammarProgress: {},
       grammarCompletions: [],
+      grammarNotes: {},
+      grammarQuickSkips: {},
       languageFocus: {},
       languageMetrics: {
         trialStartDate: localDateKey(),
@@ -1376,6 +1378,8 @@
       }
     });
     state.grammarCompletions ||= [];
+    state.grammarNotes ||= {};
+    state.grammarQuickSkips ||= {};
     state.languageFocus ||= {};
     state.languageMetrics ||= {};
     state.languageMetrics.trialStartDate ||= localDateKey();
@@ -1577,6 +1581,31 @@
     };
   }
 
+  function grammarNoteFor(entryId) {
+    return app.state.grammarNotes?.[entryId] || {
+      meaning: "",
+      connection: "",
+      example: "",
+      mistakes: "",
+      updatedAt: null
+    };
+  }
+
+  function grammarNoteHasContent(note) {
+    return Boolean(
+      note?.meaning?.trim() ||
+        note?.connection?.trim() ||
+        note?.example?.trim() ||
+        note?.mistakes?.trim()
+    );
+  }
+
+  function grammarQuickSkipped(entryId) {
+    const skippedAt = app.state.grammarQuickSkips?.[entryId]?.updatedAt;
+    if (!skippedAt) return false;
+    return localDateKey(new Date(skippedAt)) >= dateWithOffset(-14);
+  }
+
   function grammarStatusCounts(entries) {
     const counts = Object.fromEntries(
       Object.keys(GRAMMAR_STATUS_META).map((status) => [status, 0])
@@ -1598,11 +1627,13 @@
 
   function renderGrammarRow(entry, levelMeta) {
     const progress = grammarProgressFor(entry.id);
+    const note = grammarNoteFor(entry.id);
     const locked = levelMeta.scope === "locked";
     const editable = !locked && !entry.needsReview;
     const isFocus =
       app.state.languageFocus?.japanese?.entryId === entry.id &&
       app.state.languageFocus?.japanese?.date === localDateKey();
+    const isQuickSkipped = grammarQuickSkipped(entry.id);
     return `
       <article class="grammar-row${entry.needsReview ? " needs-review" : ""}${locked ? " is-locked" : ""}">
         <span class="grammar-code">${esc(entry.level)} ${entry.order.toString().padStart(3, "0")}</span>
@@ -1611,6 +1642,10 @@
           <span>
             ${entry.category ? `${esc(entry.category)} · ` : ""}
             第 ${entry.page} 页
+            ${grammarNoteHasContent(note) ? `<em class="tiny-badge">${icon("notebook-pen")} 有笔记</em>` : ""}
+            ${note.example?.trim() ? `<em class="tiny-badge success">${icon("pen-line")} 有例句</em>` : ""}
+            ${note.mistakes?.trim() ? `<em class="tiny-badge warning">${icon("alert-circle")} 错题</em>` : ""}
+            ${isQuickSkipped ? `<em class="tiny-badge">${icon("arrow-right")} 快速过</em>` : ""}
             ${entry.needsReview ? `<em class="tiny-badge warning">${icon("alert-circle")} 待核对</em>` : ""}
           </span>
           ${entry.needsReview && entry.reviewReason ? `<small>${esc(entry.reviewReason)}</small>` : ""}
@@ -1631,6 +1666,14 @@
                     )
                     .join("")}
                 </select>
+                <button
+                  class="grammar-focus-button"
+                  type="button"
+                  data-action="open-grammar-note"
+                  data-id="${esc(entry.id)}"
+                  aria-label="编辑语法笔记"
+                  title="语法笔记"
+                >${icon("notebook-pen")}</button>
                 <button
                   class="grammar-focus-button${isFocus ? " is-active" : ""}"
                   type="button"
@@ -1663,11 +1706,11 @@
     }
 
     if (!catalog.levels.some((level) => level.id === app.grammarLevel)) {
-      app.grammarLevel = catalog.activeLevel || catalog.levels[0]?.id || "N3";
+      app.grammarLevel = "N5";
     }
     const selectedLevel =
       catalog.levels.find((level) => level.id === app.grammarLevel) ||
-      catalog.levels.find((level) => level.id === catalog.activeLevel) ||
+      catalog.levels.find((level) => level.id === "N5") ||
       catalog.levels[0];
     const levelEntries = catalog.entries.filter(
       (entry) => entry.level === selectedLevel.id
@@ -1705,7 +1748,7 @@
           status === app.grammarStatus);
       const queryMatches =
         !query ||
-        `${entry.pattern} ${entry.category} ${entry.page}`
+        `${entry.pattern} ${entry.category} ${entry.page} ${grammarNoteFor(entry.id).meaning} ${grammarNoteFor(entry.id).connection} ${grammarNoteFor(entry.id).example} ${grammarNoteFor(entry.id).mistakes}`
           .toLowerCase()
           .includes(query);
       return statusMatches && queryMatches;
@@ -2806,6 +2849,7 @@
       if (
         entry.needsReview ||
         grammarCompletedOn(entry.id, today) ||
+        grammarQuickSkipped(entry.id) ||
         grammarProgressFor(entry.id).status === "productive"
       ) {
         return false;
@@ -2822,8 +2866,8 @@
         (statusRank[grammarProgressFor(b.id).status] ?? 3);
       if (statusDifference) return statusDifference;
       const levelDifference =
-        (a.level === "N3" ? 0 : a.level === "N4" ? 1 : 2) -
-        (b.level === "N3" ? 0 : b.level === "N4" ? 1 : 2);
+        (a.level === "N5" ? 0 : a.level === "N4" ? 1 : 2) -
+        (b.level === "N5" ? 0 : b.level === "N4" ? 1 : 2);
       if (levelDifference) return levelDifference;
       return a.order - b.order;
     });
@@ -5413,6 +5457,7 @@
   function openGrammarCompletionModal(entryId) {
     const entry = grammarEntryById(entryId);
     if (!entry) return;
+    const note = grammarNoteFor(entry.id);
     openModal({
       eyebrow: "Grammar round",
       title: entry.pattern,
@@ -5431,13 +5476,60 @@
             </select>
           </label>
           <label class="form-field" style="margin-top:12px">
-            <span>例句、卡点或备注（可选）</span>
+            <span>自己写的例句（选择“能产出”时必填）</span>
+            <textarea name="example" maxlength="1000" class="journal-textarea" placeholder="不复制教材例句，用自己的场景造一句。">${esc(note.example || "")}</textarea>
+          </label>
+          <label class="form-field" style="margin-top:12px">
+            <span>卡点或本轮备注（可选）</span>
             <textarea name="note" maxlength="500" class="journal-textarea" placeholder="不强制写例句；记录真实的不确定感也可以。"></textarea>
           </label>
           <p class="field-hint" style="margin:12px 0 0">“完成本轮”表示今天推进过，不等于永久掌握。能产出和手动完成是两条独立路径。</p>
           <div class="form-actions">
             <button class="button" type="button" data-action="close-modal">取消</button>
             <button class="button button-primary" type="submit">${icon("circle-check")} 记录完成</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
+  function openGrammarNoteModal(entryId, requireExample = false) {
+    const entry = grammarEntryById(entryId);
+    if (!entry) return;
+    const note = grammarNoteFor(entry.id);
+    openModal({
+      eyebrow: "Grammar notebook",
+      title: entry.pattern,
+      body: `
+        <form data-form="grammar-note-save">
+          <input type="hidden" name="entryId" value="${esc(entry.id)}" />
+          <div class="planner-settings-note" style="margin:0 0 14px">
+            ${esc(entry.level)} · 第 ${entry.page} 页
+            ${entry.category ? ` · ${esc(entry.category)}` : ""}
+          </div>
+          <div class="form-grid">
+            <label class="form-field full">
+              <span>含义与使用场景</span>
+              <textarea name="meaning" maxlength="1000" class="journal-textarea" placeholder="用你自己的话写，不复制教材解释。">${esc(note.meaning || "")}</textarea>
+            </label>
+            <label class="form-field full">
+              <span>接续方式</span>
+              <textarea name="connection" maxlength="1000" class="journal-textarea" placeholder="例如：名词 + は + 名词 + です">${esc(note.connection || "")}</textarea>
+            </label>
+            <label class="form-field full">
+              <span>自己的例句${requireExample ? "（必填）" : ""}</span>
+              <textarea name="example" maxlength="1000" class="journal-textarea" ${requireExample ? "required" : ""} placeholder="用自己的生活和场景造句。">${esc(note.example || "")}</textarea>
+            </label>
+            <label class="form-field full">
+              <span>易错点或文字错题</span>
+              <textarea name="mistakes" maxlength="1500" class="journal-textarea" placeholder="例如：和「が」的焦点区别容易混淆。首版只记文字。">${esc(note.mistakes || "")}</textarea>
+            </label>
+          </div>
+          <p class="field-hint" style="margin:12px 0 0">语法笔记保存在本地，并会进入语法搜索；图片附件暂不加入，避免和刷题软件的错题本重复。</p>
+          <div class="form-actions">
+            <button class="text-button" type="button" data-action="quick-skip-grammar" data-id="${esc(entry.id)}">快速过，不写笔记</button>
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存语法笔记</button>
           </div>
         </form>
       `
@@ -6186,6 +6278,18 @@
         const entry = grammarEntryById(String(data.get("entryId") || ""));
         if (!entry) throw new Error("Grammar entry is missing");
         const outcome = String(data.get("outcome") || "review");
+        const existingNote = grammarNoteFor(entry.id);
+        const example = String(data.get("example") || existingNote.example || "").trim();
+        if (outcome === "productive" && !example) {
+          throw new Error("A self-written example is required");
+        }
+        if (String(data.get("example") || "").trim()) {
+          app.state.grammarNotes[entry.id] = {
+            ...existingNote,
+            example: String(data.get("example")).trim(),
+            updatedAt: new Date().toISOString()
+          };
+        }
         const date = localDateKey();
         app.state.grammarCompletions.unshift({
           id: uid("grammar-completion"),
@@ -6215,6 +6319,28 @@
             ? "已记录本轮完成，并标记为能产出。"
             : "已记录本轮完成，后续仍会回到复习队列。"
         );
+        return;
+      }
+
+      if (kind === "grammar-note-save") {
+        const data = new FormData(form);
+        const entry = grammarEntryById(String(data.get("entryId") || ""));
+        if (!entry) throw new Error("Grammar entry is missing");
+        const note = {
+          meaning: String(data.get("meaning") || "").trim(),
+          connection: String(data.get("connection") || "").trim(),
+          example: String(data.get("example") || "").trim(),
+          mistakes: String(data.get("mistakes") || "").trim(),
+          updatedAt: new Date().toISOString()
+        };
+        if (!grammarNoteHasContent(note)) {
+          throw new Error("Grammar note is empty");
+        }
+        app.state.grammarNotes[entry.id] = note;
+        saveState();
+        closeModal();
+        renderPage();
+        showToast("语法笔记已保存。");
         return;
       }
 
@@ -6631,6 +6757,12 @@
     ) {
       return;
     }
+    if (select.value === "productive" && !grammarNoteFor(entry.id).example.trim()) {
+      select.value = grammarProgressFor(entry.id).status;
+      showToast("标记能产出前，请先写一条自己的例句。", "error");
+      openGrammarNoteModal(entry.id, true);
+      return;
+    }
     app.state.grammarProgress ||= {};
     app.state.grammarProgress[entry.id] = {
       status: select.value,
@@ -6928,6 +7060,28 @@
       }
       if (action === "choose-grammar-focus") {
         navigate("subject", "japanese");
+        return;
+      }
+      if (action === "open-grammar-note") {
+        openGrammarNoteModal(id);
+        return;
+      }
+      if (action === "quick-skip-grammar") {
+        const entry = grammarEntryById(id);
+        const level = japaneseGrammarCatalog()?.levels.find(
+          (item) => item.id === entry?.level
+        );
+        if (!entry || entry.needsReview || level?.scope === "locked") return;
+        app.state.grammarQuickSkips[entry.id] = {
+          updatedAt: new Date().toISOString()
+        };
+        if (app.state.languageFocus?.japanese?.entryId === entry.id) {
+          delete app.state.languageFocus.japanese;
+        }
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(`已快速跳过「${entry.pattern}」，不会标记为已掌握。`);
         return;
       }
       if (action === "set-grammar-focus") {

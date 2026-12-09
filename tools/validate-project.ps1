@@ -72,11 +72,11 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.11.0') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.12.0') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
   -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png')
 ) {
-  throw "Service worker cache does not include the v0.11.0 grammar catalog and icons."
+  throw "Service worker cache does not include the v0.12.0 grammar catalog and icons."
 }
 
 Add-Type -AssemblyName System.Drawing
@@ -171,6 +171,7 @@ foreach ($marker in @(
   'data-form="language-vocabulary"',
   'data-form="language-practice"',
   'data-form="complete-grammar-round"',
+  'data-form="grammar-note-save"',
   'data-form="language-reward"',
   'data-action="calendar-select-date"',
   'data-action="open-journal-entry"',
@@ -180,8 +181,12 @@ foreach ($marker in @(
   'data-action="grammar-level"',
   'data-action="complete-grammar-round"',
   'data-action="set-grammar-focus"',
+  'data-action="open-grammar-note"',
+  'data-action="quick-skip-grammar"',
   'grammarProgress',
   'grammarCompletions',
+  'grammarNotes',
+  'grammarQuickSkips',
   'languageMetrics',
   'languageRewards',
   'XUEJI_JAPANESE_GRAMMAR',

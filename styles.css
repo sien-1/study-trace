@@ -2474,7 +2474,7 @@ h3 {
 
 .grammar-row {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) 110px;
+  grid-template-columns: 74px minmax(0, 1fr) 190px;
   gap: 11px;
   align-items: center;
   padding: 12px 0;
@@ -2542,6 +2542,7 @@ h3 {
 
 .grammar-row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   align-items: center;
   justify-content: flex-end;
