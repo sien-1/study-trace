@@ -9,6 +9,10 @@
 - 在工作流中增加两个目录的复制步骤。
 - 将发布清单检查写入验证范围，避免后续新增目录再次漏发。
 - 缓存版本升级为 `study-trace-v0.13.1`。
+- 发布提交：`feec614 修复v0.13.1Pages模块发布`。
+- GitHub Actions `Validate` 工作流 `48292898317` 成功。
+- GitHub Actions `Deploy GitHub Pages` 工作流 `48292898273` 成功，运行 41。
+- 线上主页、模块脚本、拆分样式和 Service Worker `study-trace-v0.13.1` 均已验证。
 
 ## 2026-12-09 · v0.13.0 代码稳定化
 
@@ -34,6 +38,9 @@
 - 现有用户数据无需重置。
 - 语法笔记、语言执行、快记、任务、项目、附件、备份和移动端回归通过。
 - Service Worker 缓存升级为 `study-trace-v0.13.0`。
+- 发布提交：`4e0c634 发布v0.13代码模块化稳定版`。
+- GitHub Actions `Validate` 工作流 `48292496098` 成功。
+- GitHub Actions `Deploy GitHub Pages` 工作流 `48292496326` 成功，运行 40。
 
 ### 当前边界
 
