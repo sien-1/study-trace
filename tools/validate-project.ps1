@@ -26,6 +26,7 @@ $requiredFiles = @(
   "assets/icon-maskable-192.png",
   "assets/icon-maskable-512.png",
   "assets/apple-touch-icon.png",
+  "assets/knowledge-preview.png",
   "docs/requirements.md",
   "docs/page-flow.md",
   "docs/architecture.md",
@@ -85,14 +86,14 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.14.0') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.15.0') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
   -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png') -or
   -not $serviceWorkerText.Contains('./src/core/utils.js') -or
   -not $serviceWorkerText.Contains('./src/domain/grammar-review.js') -or
   -not $serviceWorkerText.Contains('./styles/components.css')
 ) {
-  throw "Service worker cache does not include the v0.14.0 modules and styles."
+  throw "Service worker cache does not include the v0.15.0 modules and styles."
 }
 
 $pagesWorkflowText = Get-Content -LiteralPath (
@@ -207,6 +208,7 @@ foreach ($marker in @(
   'data-form="complete-grammar-round"',
   'data-form="grammar-note-save"',
   'data-form="language-reward"',
+  'data-form="knowledge-item-note"',
   'data-action="calendar-select-date"',
   'data-action="open-journal-entry"',
   'data-action="export-journal"',
@@ -217,12 +219,15 @@ foreach ($marker in @(
   'data-action="set-grammar-focus"',
   'data-action="open-grammar-note"',
   'data-action="quick-skip-grammar"',
+  'data-action="knowledge-item-note"',
+  'data-action="toggle-knowledge-item"',
   'data-action="skip-grammar-review"',
   'grammarProgress',
   'grammarCompletions',
   'grammarNotes',
   'grammarQuickSkips',
   'grammarReviews',
+  'knowledgeItemState',
   'PLANT_STAGE_NAMES',
   'languageMetrics',
   'languageRewards',

@@ -1820,6 +1820,126 @@
   line-height: 1.5;
 }
 
+.knowledge-details ul {
+  gap: 0;
+  padding: 7px 9px;
+  list-style: none;
+}
+
+.knowledge-item-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 3px;
+}
+
+.knowledge-item-row + .knowledge-item-row {
+  border-top: 1px solid rgb(222 216 203 / 55%);
+}
+
+.knowledge-item-row.is-checked .knowledge-item-copy > span:first-of-type {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.knowledge-item-check {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  cursor: pointer;
+}
+
+.knowledge-item-check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.knowledge-item-check span {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.knowledge-item-check svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+
+.knowledge-item-check input:checked + span {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.knowledge-item-check input:checked + span svg {
+  opacity: 1;
+}
+
+.knowledge-item-check input:focus-visible + span {
+  outline: 3px solid rgb(37 75 61 / 18%);
+  outline-offset: 2px;
+}
+
+.knowledge-item-copy {
+  min-width: 0;
+}
+
+.knowledge-item-copy code {
+  display: inline;
+}
+
+.knowledge-item-note {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.knowledge-item-note.has-content {
+  color: var(--green);
+  border-color: rgb(37 75 61 / 28%);
+  background: var(--green-soft);
+}
+
+.knowledge-item-note svg {
+  width: 13px;
+  height: 13px;
+}
+
+.knowledge-item-note b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  min-width: 15px;
+  height: 15px;
+  place-items: center;
+  padding: 0 3px;
+  border-radius: 999px;
+  color: var(--surface);
+  background: var(--coral);
+  font-size: 0.48rem;
+}
+
 .knowledge-details code {
   margin-right: 5px;
   color: var(--muted);
@@ -1857,6 +1977,14 @@
   gap: 14px;
 }
 
+.knowledge-checklist-summary {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 11px;
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
 .knowledge-checklist section {
   padding: 13px;
   border: 1px solid var(--line);
@@ -1881,6 +2009,19 @@
   color: var(--ink-soft);
   font-size: 0.72rem;
   line-height: 1.55;
+}
+
+.knowledge-checklist ul {
+  gap: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.field-label {
+  margin: 0 0 7px;
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .knowledge-checklist code {

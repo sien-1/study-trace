@@ -571,24 +571,28 @@ import {
         examWindowEnd: definition.examWeight ? semester.examWindowEnd : null,
         examWeight: definition.examWeight || null,
         routines: definition.routines || [],
-        knowledgePoints: units.map((unit) => ({
-          id: uid("kp"),
-          chapter: unit.chapter || "",
-          code: unit.code || "",
-          title: `${unit.code ? `${unit.code} ` : ""}${unit.title}`,
-          status: "new",
-          estimatedMinutes: Number(unit.minutes) || (unit.size === "small" ? 30 : 40),
-          size: unit.size || "large",
-          importance: unit.importance || "important",
-          details: unit.details || "",
-          children: (unit.children || []).map((child) => ({
-            code: child.code || "",
-            title: child.title,
-            requirement: child.requirement || "理解",
-            stars: Number(child.stars) || 2
-          })),
-          updatedAt: new Date().toISOString()
-        }))
+        knowledgePoints: units.map((unit) => {
+          const pointId = uid("kp");
+          return {
+            id: pointId,
+            chapter: unit.chapter || "",
+            code: unit.code || "",
+            title: `${unit.code ? `${unit.code} ` : ""}${unit.title}`,
+            status: "new",
+            estimatedMinutes: Number(unit.minutes) || (unit.size === "small" ? 30 : 40),
+            size: unit.size || "large",
+            importance: unit.importance || "important",
+            details: unit.details || "",
+            children: (unit.children || []).map((child, index) => ({
+              id: `${pointId}-item-${index + 1}`,
+              code: child.code || "",
+              title: child.title,
+              requirement: child.requirement || "理解",
+              stars: Number(child.stars) || 2
+            })),
+            updatedAt: new Date().toISOString()
+          };
+        })
       });
     });
 
@@ -640,6 +644,7 @@ import {
       grammarReviews: {},
       grammarNotes: {},
       grammarQuickSkips: {},
+      knowledgeItemState: {},
       languageFocus: {},
       languageMetrics: {
         trialStartDate: localDateKey(),
@@ -1246,6 +1251,7 @@ import {
     state.grammarReviews ||= {};
     state.grammarNotes ||= {};
     state.grammarQuickSkips ||= {};
+    state.knowledgeItemState ||= {};
     state.languageFocus ||= {};
     state.languageMetrics ||= {};
     state.languageMetrics.trialStartDate ||= localDateKey();
@@ -1328,6 +1334,40 @@ import {
       subject.knowledgePoints.forEach((point) => {
         point.estimatedMinutes ||= 40;
         point.children ||= [];
+        point.children.forEach((child, index) => {
+          child.id ||= `${point.id}-item-${index + 1}`;
+        });
+      });
+    });
+    const pointById = new Map();
+    state.subjects.forEach((subject) => {
+      subject.knowledgePoints.forEach((point) => {
+        pointById.set(point.id, point);
+      });
+    });
+    state.tasks.forEach((task) => {
+      const sourcePoint =
+        task.sourceType === "knowledge-point"
+          ? pointById.get(task.sourceId)
+          : null;
+      (task.knowledgeChecklist || []).forEach((child, index) => {
+        const matchingChild =
+          sourcePoint?.children[index] ||
+          sourcePoint?.children.find(
+            (item) => item.code === child.code && item.title === child.title
+          );
+        child.id ||= matchingChild?.id || `${task.id}-item-${index + 1}`;
+      });
+    });
+    state.planner.suggestions.forEach((suggestion) => {
+      const sourcePoint =
+        suggestion.sourceType === "knowledge-point"
+          ? pointById.get(suggestion.sourceId)
+          : null;
+      (suggestion.children || []).forEach((child, index) => {
+        child.id ||=
+          sourcePoint?.children[index]?.id ||
+          `${suggestion.id}-item-${index + 1}`;
       });
     });
 
@@ -1435,6 +1475,7 @@ import {
     if (ownerType === "project") return "项目";
     if (ownerType === "task") return "任务";
     if (ownerType === "record") return "记录";
+    if (ownerType === "knowledge-item") return "知识点";
     return "资料";
   }
 
@@ -3626,15 +3667,137 @@ import {
     `;
   }
 
+  function knowledgeItemStateFor(itemId) {
+    return app.state.knowledgeItemState?.[itemId] || {
+      checked: false,
+      checkedAt: null,
+      note: "",
+      updatedAt: null
+    };
+  }
+
+  function knowledgeItemFiles(itemId) {
+    return fileMetadataForOwner("knowledge-item", itemId);
+  }
+
+  function knowledgeItemById(itemId) {
+    for (const subject of app.state.subjects) {
+      for (const point of subject.knowledgePoints || []) {
+        const item = (point.children || []).find((child) => child.id === itemId);
+        if (item) return item;
+      }
+    }
+    for (const task of app.state.tasks) {
+      const item = (task.knowledgeChecklist || []).find(
+        (child) => child.id === itemId
+      );
+      if (item) return item;
+    }
+    for (const suggestion of app.state.planner.suggestions || []) {
+      const item = (suggestion.children || []).find(
+        (child) => child.id === itemId
+      );
+      if (item) return item;
+    }
+    return null;
+  }
+
+  function knowledgeItemSummary(children = []) {
+    return children.reduce(
+      (summary, child) => {
+        const state = knowledgeItemStateFor(child.id);
+        if (state.checked) summary.checked += 1;
+        if (state.note?.trim() || knowledgeItemFiles(child.id).length) {
+          summary.withEvidence += 1;
+        }
+        return summary;
+      },
+      { total: children.length, checked: 0, withEvidence: 0 }
+    );
+  }
+
+  function renderKnowledgeItemRow(child) {
+    const state = knowledgeItemStateFor(child.id);
+    const files = knowledgeItemFiles(child.id);
+    return `
+      <li class="knowledge-item-row${state.checked ? " is-checked" : ""}">
+        <label class="knowledge-item-check">
+          <input
+            type="checkbox"
+            data-action="toggle-knowledge-item"
+            data-id="${esc(child.id)}"
+            ${state.checked ? "checked" : ""}
+          />
+          <span>${icon("check")}</span>
+        </label>
+        <div class="knowledge-item-copy">
+          ${child.code ? `<code>${esc(child.code)}</code>` : ""}
+          <span>${esc(child.title)}</span>
+          <em class="requirement requirement-${esc(child.requirement)}">${esc(child.requirement)}</em>
+        </div>
+        <button
+          class="knowledge-item-note${state.note?.trim() || files.length ? " has-content" : ""}"
+          type="button"
+          data-action="knowledge-item-note"
+          data-id="${esc(child.id)}"
+          aria-label="${esc(child.title)}笔记和图片"
+          title="笔记与图片"
+        >${icon("notebook-pen")}${state.note?.trim() || files.length ? `<b>${files.length || "·"}</b>` : ""}</button>
+      </li>
+    `;
+  }
+
+  function updateKnowledgeSummaries() {
+    document.querySelectorAll(".knowledge-details").forEach((details) => {
+      const checkboxes = [...details.querySelectorAll(
+        'input[data-action="toggle-knowledge-item"]'
+      )];
+      const checked = checkboxes.filter((input) => input.checked).length;
+      const evidence = details.querySelectorAll(
+        ".knowledge-item-note.has-content"
+      ).length;
+      const summary = details.querySelector("summary span");
+      if (summary) {
+        summary.textContent = `已学习 ${checked}/${checkboxes.length}${evidence ? ` · 有记录 ${evidence}` : ""}`;
+      }
+    });
+    document.querySelectorAll(".knowledge-checklist-summary").forEach((summary) => {
+      const parent = summary.nextElementSibling;
+      if (!parent) return;
+      const checkboxes = [...parent.querySelectorAll(
+        'input[data-action="toggle-knowledge-item"]'
+      )];
+      const checked = checkboxes.filter((input) => input.checked).length;
+      const evidence = parent.querySelectorAll(
+        ".knowledge-item-note.has-content"
+      ).length;
+      summary.innerHTML = `<span>已学习 ${checked}/${checkboxes.length}</span><span>有笔记或图片 ${evidence}</span>`;
+    });
+  }
+
+  function updateKnowledgeItemChecked(input) {
+    const itemId = input.dataset.id;
+    if (!knowledgeItemById(itemId)) return;
+    const existing = knowledgeItemStateFor(itemId);
+    app.state.knowledgeItemState[itemId] = {
+      ...existing,
+      checked: input.checked,
+      checkedAt: input.checked
+        ? existing.checkedAt || new Date().toISOString()
+        : null,
+      updatedAt: new Date().toISOString()
+    };
+    input.closest(".knowledge-item-row")?.classList.toggle(
+      "is-checked",
+      input.checked
+    );
+    saveState();
+    updateKnowledgeSummaries();
+  }
+
   function knowledgeRow(subject, point) {
     const children = point.children || [];
-    const requirementCounts = children.reduce(
-      (counts, child) => {
-        counts[child.requirement] = (counts[child.requirement] || 0) + 1;
-        return counts;
-      },
-      {}
-    );
+    const itemSummary = knowledgeItemSummary(children);
     return `
       <div class="knowledge-item">
         <div class="knowledge-row">
@@ -3656,23 +3819,9 @@ import {
           children.length
             ? `<details class="knowledge-details">
                 <summary>展开 ${children.length} 个知识点要求
-                  <span>${Object.entries(requirementCounts)
-                    .map(([name, count]) => `${name} ${count}`)
-                    .join(" · ")}</span>
+                  <span>已学习 ${itemSummary.checked}/${itemSummary.total}${itemSummary.withEvidence ? ` · 有记录 ${itemSummary.withEvidence}` : ""}</span>
                 </summary>
-                <ul>
-                  ${children
-                    .map(
-                      (child) => `
-                        <li>
-                          ${child.code ? `<code>${esc(child.code)}</code>` : ""}
-                          <span>${esc(child.title)}</span>
-                          <em class="requirement requirement-${esc(child.requirement)}">${esc(child.requirement)}</em>
-                        </li>
-                      `
-                    )
-                    .join("")}
-                </ul>
+                <ul>${children.map(renderKnowledgeItemRow).join("")}</ul>
               </details>`
             : ""
         }
@@ -4784,6 +4933,43 @@ import {
     });
   }
 
+  function openKnowledgeItemNoteModal(itemId) {
+    const item = knowledgeItemById(itemId);
+    if (!item) return;
+    const state = knowledgeItemStateFor(item.id);
+    const files = knowledgeItemFiles(item.id);
+    openModal({
+      eyebrow: "Knowledge evidence",
+      title: item.title,
+      body: `
+        <form data-form="knowledge-item-note">
+          <input type="hidden" name="itemId" value="${esc(item.id)}" />
+          <div class="planner-settings-note" style="margin:0 0 14px">
+            ${item.code ? `<code>${esc(item.code)}</code> · ` : ""}
+            ${item.requirement} · ${state.checked ? "已学习" : "尚未勾选"}
+          </div>
+          <label class="form-field">
+            <span>文字笔记（可选）</span>
+            <textarea name="note" maxlength="3000" class="journal-textarea" placeholder="记录理解、记忆线索、易错点或需要回看的位置。">${esc(state.note || "")}</textarea>
+          </label>
+          <label class="form-field" style="margin-top:12px">
+            <span>学习成果图片（可多张）</span>
+            <input name="files" type="file" multiple accept="image/jpeg,image/png" />
+          </label>
+          ${
+            files.length
+              ? `<div style="margin-top:14px"><p class="field-label">已保存图片</p>${renderFileList(files)}</div>`
+              : `<p class="field-hint" style="margin-top:12px">还没有图片。支持 JPG、PNG，多张图片会与当前知识点关联。</p>`
+          }
+          <div class="form-actions">
+            <button class="button" type="button" data-action="close-modal">取消</button>
+            <button class="button button-primary" type="submit">${icon("save")} 保存学习记录</button>
+          </div>
+        </form>
+      `
+    });
+  }
+
   function openProjectLogModal(projectId) {
     const project = projectById(projectId);
     if (!project) return;
@@ -4898,7 +5084,12 @@ import {
       return `<p class="muted" style="font-size:.74rem;margin:0">这个任务没有关联知识点清单。</p>`;
     }
     const groups = ["掌握", "理解", "记忆"];
+    const summary = knowledgeItemSummary(children);
     return `
+      <div class="knowledge-checklist-summary">
+        <span>已学习 ${summary.checked}/${summary.total}</span>
+        <span>有笔记或图片 ${summary.withEvidence}</span>
+      </div>
       <div class="knowledge-checklist">
         ${groups
           .map((requirement) => {
@@ -4908,16 +5099,7 @@ import {
               <section>
                 <h3><em class="requirement requirement-${requirement}">${requirement}</em> ${items.length} 个知识点</h3>
                 <ul>
-                  ${items
-                    .map(
-                      (child) => `
-                        <li>
-                          ${child.code ? `<code>${esc(child.code)}</code>` : ""}
-                          <span>${esc(child.title)}</span>
-                        </li>
-                      `
-                    )
-                    .join("")}
+                  ${items.map(renderKnowledgeItemRow).join("")}
                 </ul>
               </section>
             `;
@@ -6078,6 +6260,37 @@ import {
         return;
       }
 
+      if (kind === "knowledge-item-note") {
+        const data = new FormData(form);
+        const item = knowledgeItemById(String(data.get("itemId") || ""));
+        if (!item) throw new Error("Knowledge item is missing");
+        const incomingFiles = Array.from(data.getAll("files") || []);
+        const imageFiles = incomingFiles.filter((file) =>
+          ["jpg", "jpeg", "png"].includes(extensionOf(file.name))
+        );
+        if (imageFiles.length !== incomingFiles.length) {
+          showToast("知识点学习成果仅接收 JPG、JPEG 和 PNG 图片。", "error");
+        }
+        const acceptedFiles = imageFiles.length
+          ? await addAttachments(imageFiles, "knowledge-item", item.id)
+          : [];
+        const existing = knowledgeItemStateFor(item.id);
+        app.state.knowledgeItemState[item.id] = {
+          ...existing,
+          note: String(data.get("note") || "").trim(),
+          updatedAt: new Date().toISOString()
+        };
+        saveState();
+        closeModal();
+        renderPage();
+        showToast(
+          acceptedFiles.length
+            ? `学习记录已保存，并添加 ${acceptedFiles.length} 张图片。`
+            : "学习记录已保存。"
+        );
+        return;
+      }
+
       if (kind === "language-vocabulary") {
         const data = new FormData(form);
         const subject = subjectById(String(data.get("subjectId") || ""));
@@ -6929,11 +7142,29 @@ import {
         openAddKpModal(id);
         return;
       }
+      if (action === "knowledge-item-note") {
+        openKnowledgeItemNoteModal(id);
+        return;
+      }
       if (action === "delete-kp") {
         const subject = subjectById(actionTarget.dataset.subject);
         const point = subject?.knowledgePoints.find((item) => item.id === id);
         if (!subject || !point) return;
         if (!window.confirm(`删除知识点「${point.title}」？`)) return;
+        const itemIds = new Set((point.children || []).map((child) => child.id));
+        const ownedFiles = app.state.attachments.filter(
+          (file) =>
+            file.ownerType === "knowledge-item" && itemIds.has(file.ownerId)
+        );
+        for (const file of ownedFiles) {
+          await deleteFileBlob(file.id);
+          delete app.state.knowledgeItemState[file.ownerId];
+        }
+        const ownedFileIds = new Set(ownedFiles.map((file) => file.id));
+        app.state.attachments = app.state.attachments.filter(
+          (file) => !ownedFileIds.has(file.id)
+        );
+        itemIds.forEach((itemId) => delete app.state.knowledgeItemState[itemId]);
         subject.knowledgePoints = subject.knowledgePoints.filter((item) => item.id !== id);
         saveState();
         renderPage();
@@ -7159,6 +7390,10 @@ import {
 
   function handleChange(event) {
     const target = event.target;
+    if (target.matches('input[data-action="toggle-knowledge-item"]')) {
+      updateKnowledgeItemChecked(target);
+      return;
+    }
     if (target.matches('select[data-action="update-kp"]')) {
       updateKnowledgeStatus(target);
       return;
