@@ -22,6 +22,12 @@ import {
   getFileBlob,
   putFileBlob
 } from "./src/core/files.js";
+import {
+  createNextGrammarReview,
+  createReviewFromCompletion,
+  grammarReviewIsDue,
+  skipGrammarReview
+} from "./src/domain/grammar-review.js";
 (() => {
   "use strict";
 
@@ -78,6 +84,15 @@ import {
     "渐入佳境",
     "枝叶舒展",
     "自成一林"
+  ];
+
+  const PLANT_STAGE_NAMES = [
+    "种子萌芽",
+    "初生枝叶",
+    "稳定生长",
+    "枝叶舒展",
+    "花苞出现",
+    "自成花木"
   ];
 
   const app = {
@@ -622,6 +637,7 @@ import {
       journalEntries: [],
       grammarProgress: {},
       grammarCompletions: [],
+      grammarReviews: {},
       grammarNotes: {},
       grammarQuickSkips: {},
       languageFocus: {},
@@ -1227,6 +1243,7 @@ import {
       }
     });
     state.grammarCompletions ||= [];
+    state.grammarReviews ||= {};
     state.grammarNotes ||= {};
     state.grammarQuickSkips ||= {};
     state.languageFocus ||= {};
@@ -1244,6 +1261,34 @@ import {
       conditionalBonus: 100,
       updatedAt: null
     };
+    if (!Object.keys(state.grammarReviews).length && state.grammarCompletions.length) {
+      const latestByGrammar = new Map();
+      [...state.grammarCompletions]
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+        .forEach((completion) => {
+          latestByGrammar.set(completion.grammarId, completion);
+        });
+      latestByGrammar.forEach((completion) => {
+        const review = createReviewFromCompletion(completion);
+        if (review) state.grammarReviews[review.grammarId] = review;
+      });
+    }
+    Object.entries(state.grammarProgress).forEach(([grammarId, progress]) => {
+      if (progress?.status !== "productive" || state.grammarReviews[grammarId]) {
+        return;
+      }
+      const reviewedDate =
+        progress.updatedAt?.slice(0, 10) || localDateKey();
+      state.grammarReviews[grammarId] = {
+        grammarId,
+        ...createNextGrammarReview(
+          null,
+          "productive",
+          reviewedDate,
+          progress.updatedAt || new Date().toISOString()
+        )
+      };
+    });
     state.planner ||= {};
     state.planner.semesterName ||= "2026 秋季学期";
     state.planner.semesterStartDate ||= "2026-08-31";
@@ -1453,6 +1498,10 @@ import {
     const skippedAt = app.state.grammarQuickSkips?.[entryId]?.updatedAt;
     if (!skippedAt) return false;
     return localDateKey(new Date(skippedAt)) >= dateWithOffset(-14);
+  }
+
+  function grammarReviewFor(entryId) {
+    return app.state.grammarReviews?.[entryId] || null;
   }
 
   function grammarStatusCounts(entries) {
@@ -2684,8 +2733,48 @@ import {
       const entry = catalog.entries.find((item) => item.id === manual.entryId);
       const level = catalog.levels.find((item) => item.id === entry?.level);
       if (entry && level?.scope !== "locked" && !entry.needsReview) {
-        return { entry, manual: true, completed: grammarCompletedOn(entry.id, today) };
+        const review = grammarReviewFor(entry.id);
+        return {
+          entry,
+          manual: true,
+          completed: grammarCompletedOn(entry.id, today),
+          kind: grammarReviewIsDue(review, today) ? "review" : "new",
+          review,
+          backlog: 0
+        };
       }
+    }
+
+    const dueReviews = catalog.entries
+      .filter((entry) => {
+        const level = catalog.levels.find((item) => item.id === entry.level);
+        const review = grammarReviewFor(entry.id);
+        return (
+          !entry.needsReview &&
+          level?.scope !== "locked" &&
+          grammarReviewIsDue(review, today) &&
+          !grammarCompletedOn(entry.id, today)
+        );
+      })
+      .sort((a, b) => {
+        const reviewA = grammarReviewFor(a.id);
+        const reviewB = grammarReviewFor(b.id);
+        const dateCompare = String(reviewA?.dueDate).localeCompare(
+          String(reviewB?.dueDate)
+        );
+        if (dateCompare) return dateCompare;
+        return Number(reviewB?.lapses || 0) - Number(reviewA?.lapses || 0);
+      });
+    if (dueReviews.length) {
+      const entry = dueReviews[0];
+      return {
+        entry,
+        manual: false,
+        completed: false,
+        kind: "review",
+        review: grammarReviewFor(entry.id),
+        backlog: dueReviews.length
+      };
     }
 
     const recentCutoff = dateWithOffset(-2);
@@ -2694,6 +2783,7 @@ import {
         entry.needsReview ||
         grammarCompletedOn(entry.id, today) ||
         grammarQuickSkipped(entry.id) ||
+        grammarReviewFor(entry.id) ||
         grammarProgressFor(entry.id).status === "productive"
       ) {
         return false;
@@ -2716,7 +2806,14 @@ import {
       return a.order - b.order;
     });
     return candidates.length
-      ? { entry: candidates[0], manual: false, completed: false }
+      ? {
+          entry: candidates[0],
+          manual: false,
+          completed: false,
+          kind: "new",
+          review: null,
+          backlog: 0
+        }
       : null;
   }
 
@@ -2735,16 +2832,36 @@ import {
       `;
     }
     const progress = grammarProgressFor(focus.entry.id);
+    const overdueDays =
+      focus.review?.dueDate
+        ? Math.max(
+            0,
+            Math.round(
+              (dateFromKey(localDateKey()) - dateFromKey(focus.review.dueDate)) /
+                86400000
+            )
+          )
+        : 0;
+    const reviewLabel =
+      focus.kind === "review"
+        ? overdueDays
+          ? `逾期 ${overdueDays} 天`
+          : "今日到期复习"
+        : "新语法";
+    const latestCompletion = grammarLastCompletion(focus.entry.id);
+    const nextReview = grammarReviewFor(focus.entry.id);
     return `
       <div class="language-focus-card${focus.completed ? " is-complete" : ""}">
-        <span class="language-focus-kicker">${focus.completed ? "今日语法已完成" : focus.manual ? "你选择的今日语法" : "今日优先推送"}</span>
+        <span class="language-focus-kicker">${focus.completed ? "今日语法已完成" : focus.manual ? "你选择的今日语法" : focus.kind === "review" ? `${reviewLabel}${focus.backlog > 1 ? ` · 共 ${focus.backlog} 条到期` : ""}` : "复习已清空，优先推送新语法"}</span>
         <strong lang="ja">${esc(focus.entry.pattern)}</strong>
-        <span>${esc(focus.entry.level)} · 第 ${focus.entry.page} 页 · ${esc(GRAMMAR_STATUS_META[progress.status].label)}</span>
+        <span>${esc(focus.entry.level)} · 第 ${focus.entry.page} 页 · ${esc(GRAMMAR_STATUS_META[progress.status].label)}${nextReview?.dueDate ? ` · 下次 ${esc(formatShortDate(nextReview.dueDate))}` : ""}</span>
         <div class="language-focus-actions">
           ${
             focus.completed
-              ? `<button class="text-button" type="button" data-nav="subjects">去语法库再选一条</button>`
+              ? `<span class="tiny-badge success">${icon("circle-check")} ${latestCompletion?.outcome === "productive" ? "能产出" : "本轮完成"}${nextReview ? ` · 下次 ${esc(formatShortDate(nextReview.dueDate))}` : ""}</span>
+                 <button class="text-button" type="button" data-nav="subjects">去语法库再选一条</button>`
               : `<button class="button button-small button-primary" type="button" data-action="complete-grammar-round" data-id="${esc(focus.entry.id)}">${icon("circle-check")} 完成本轮</button>
+                 ${focus.kind === "review" ? `<button class="text-button" type="button" data-action="skip-grammar-review" data-id="${esc(focus.entry.id)}">跳过一天</button>` : ""}
                  <button class="text-button" type="button" data-action="choose-grammar-focus" data-id="${esc(focus.entry.id)}">${icon("book-open")} 自己选择</button>`
           }
         </div>
@@ -4240,6 +4357,8 @@ import {
     const fileCount = app.state.attachments.length;
     const journalCount = app.state.journalEntries.length;
     const plantHeight = Math.min(205, 104 + level.level * 22);
+    const plantStage = Math.min(6, Math.max(1, level.level));
+    const plantStageName = PLANT_STAGE_NAMES[plantStage - 1];
     const recentLogs = [...app.state.logs]
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
       .slice(0, 4);
@@ -4250,6 +4369,7 @@ import {
           <span class="subject-kicker" style="color:rgba(255,253,248,.58)">Progress, without punishment</span>
           <h2>${esc(level.name)}</h2>
           <p>不是断签倒计时，而是你真正留下的任务、记录和知识变化。错过一天不会清空已经长出的枝叶。</p>
+          <span class="tiny-badge success">${icon("sprout")} 植物阶段 ${plantStage} · ${esc(plantStageName)}</span>
           <div class="xp-row">
             <div class="xp-badge">Lv.${level.level}</div>
             <div class="xp-copy">
@@ -4260,13 +4380,14 @@ import {
             </div>
           </div>
         </div>
-        <div class="garden-stage" aria-label="成长植物等级 ${level.level}">
+        <div class="garden-stage" aria-label="成长植物等级 ${level.level}，阶段 ${plantStage} ${esc(plantStageName)}">
           <div class="garden-ground"></div>
-          <div class="plant" style="--plant-height:${plantHeight}px">
+          <div class="plant" data-stage="${plantStage}" style="--plant-height:${plantHeight}px">
             <div class="plant-stem"></div>
             <span class="leaf leaf-one"></span>
             <span class="leaf leaf-two"></span>
             <span class="leaf leaf-three"></span>
+            <span class="plant-bud"></span>
             <span class="plant-flower"></span>
           </div>
         </div>
@@ -6038,14 +6159,33 @@ import {
           };
         }
         const date = localDateKey();
+        if (grammarCompletedOn(entry.id, date)) {
+          throw new Error("Grammar already completed today");
+        }
+        const previousReview = grammarReviewFor(entry.id);
+        const wasDueReview = grammarReviewIsDue(previousReview, date);
+        const nextReview = createNextGrammarReview(
+          previousReview,
+          outcome,
+          date,
+          new Date().toISOString()
+        );
+        const xpAwarded = wasDueReview ? 8 : 5;
         app.state.grammarCompletions.unshift({
           id: uid("grammar-completion"),
           grammarId: entry.id,
           date,
           outcome,
           note: String(data.get("note") || "").trim(),
+          wasDueReview,
+          xpAwarded,
           createdAt: new Date().toISOString()
         });
+        app.state.grammarReviews[entry.id] = {
+          grammarId: entry.id,
+          ...nextReview
+        };
+        awardXp("academic", xpAwarded);
         if (outcome === "productive") {
           app.state.grammarProgress[entry.id] = {
             status: "productive",
@@ -6063,8 +6203,8 @@ import {
         renderPage();
         showToast(
           outcome === "productive"
-            ? "已记录本轮完成，并标记为能产出。"
-            : "已记录本轮完成，后续仍会回到复习队列。"
+            ? `已记录能产出，+${xpAwarded} XP；下次复习 ${formatShortDate(nextReview.dueDate)}。`
+            : `已记录本轮，+${xpAwarded} XP；明天继续复习。`
         );
         return;
       }
@@ -6515,6 +6655,17 @@ import {
       status: select.value,
       updatedAt: new Date().toISOString()
     };
+    if (select.value === "productive" && !grammarReviewFor(entry.id)) {
+      app.state.grammarReviews[entry.id] = {
+        grammarId: entry.id,
+        ...createNextGrammarReview(
+          null,
+          "productive",
+          localDateKey(),
+          new Date().toISOString()
+        )
+      };
+    }
     const scrollY = window.scrollY;
     saveState();
     renderPage();
@@ -6813,6 +6964,22 @@ import {
         openGrammarNoteModal(id);
         return;
       }
+      if (action === "skip-grammar-review") {
+        const entry = grammarEntryById(id);
+        const review = grammarReviewFor(id);
+        if (!entry || !review) return;
+        app.state.grammarReviews[id] = {
+          grammarId: id,
+          ...skipGrammarReview(review, localDateKey())
+        };
+        if (app.state.languageFocus?.japanese?.entryId === id) {
+          delete app.state.languageFocus.japanese;
+        }
+        saveState();
+        renderPage();
+        showToast("复习已顺延到明天，不会改变掌握状态。");
+        return;
+      }
       if (action === "quick-skip-grammar") {
         const entry = grammarEntryById(id);
         const level = japaneseGrammarCatalog()?.levels.find(
@@ -6820,6 +6987,15 @@ import {
         );
         if (!entry || entry.needsReview || level?.scope === "locked") return;
         app.state.grammarQuickSkips[entry.id] = {
+          updatedAt: new Date().toISOString()
+        };
+        app.state.grammarReviews[entry.id] = {
+          grammarId: entry.id,
+          ...(grammarReviewFor(entry.id) || {}),
+          dueDate: dateWithOffset(14),
+          intervalDays: 14,
+          lastOutcome: "quick-skip",
+          skippedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
         if (app.state.languageFocus?.japanese?.entryId === entry.id) {

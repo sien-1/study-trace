@@ -11,6 +11,7 @@ $requiredFiles = @(
   "src/core/utils.js",
   "src/core/icons.js",
   "src/core/files.js",
+  "src/domain/grammar-review.js",
   "data/study-catalog.js",
   "data/japanese-grammar.js",
   "sw.js",
@@ -84,13 +85,14 @@ if ($catalogText -match '姓名|学号|身份证|联系电话') {
 
 $serviceWorkerText = Get-Content -LiteralPath (Join-Path $root "sw.js") -Raw
 if (
-  -not $serviceWorkerText.Contains('study-trace-v0.13.1') -or
+  -not $serviceWorkerText.Contains('study-trace-v0.14.0') -or
   -not $serviceWorkerText.Contains('./data/japanese-grammar.js') -or
   -not $serviceWorkerText.Contains('./assets/icon-maskable-512.png') -or
   -not $serviceWorkerText.Contains('./src/core/utils.js') -or
+  -not $serviceWorkerText.Contains('./src/domain/grammar-review.js') -or
   -not $serviceWorkerText.Contains('./styles/components.css')
 ) {
-  throw "Service worker cache does not include the v0.13.1 modules and styles."
+  throw "Service worker cache does not include the v0.14.0 modules and styles."
 }
 
 $pagesWorkflowText = Get-Content -LiteralPath (
@@ -177,7 +179,8 @@ if ($node) {
     "app.js",
     "src/core/utils.js",
     "src/core/icons.js",
-    "src/core/files.js"
+    "src/core/files.js",
+    "src/domain/grammar-review.js"
   )) {
     & $node.Source --check (Join-Path $root $jsRelativePath)
     if ($LASTEXITCODE -ne 0) {
@@ -214,10 +217,13 @@ foreach ($marker in @(
   'data-action="set-grammar-focus"',
   'data-action="open-grammar-note"',
   'data-action="quick-skip-grammar"',
+  'data-action="skip-grammar-review"',
   'grammarProgress',
   'grammarCompletions',
   'grammarNotes',
   'grammarQuickSkips',
+  'grammarReviews',
+  'PLANT_STAGE_NAMES',
   'languageMetrics',
   'languageRewards',
   'XUEJI_JAPANESE_GRAMMAR',

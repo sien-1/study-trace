@@ -2896,6 +2896,44 @@
   transform: rotate(45deg);
 }
 
+.plant-bud {
+  position: absolute;
+  top: calc(235px - var(--plant-height, 130px) - 10px);
+  left: 80px;
+  display: none;
+  width: 24px;
+  height: 30px;
+  border-radius: 50% 50% 45% 45%;
+  background: var(--coral);
+  transform: rotate(8deg);
+}
+
+.plant-flower {
+  display: none;
+}
+
+.plant[data-stage="1"] .leaf-two,
+.plant[data-stage="1"] .leaf-three {
+  display: none;
+}
+
+.plant[data-stage="2"] .leaf-three {
+  display: none;
+}
+
+.plant[data-stage="4"] .plant-bud {
+  display: block;
+}
+
+.plant[data-stage="5"] .plant-flower,
+.plant[data-stage="6"] .plant-flower {
+  display: block;
+}
+
+.plant[data-stage="6"] .plant-flower {
+  scale: 1.18;
+}
+
 .growth-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
